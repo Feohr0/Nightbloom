@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,6 +13,7 @@ public class Inventory : MonoBehaviour
     public Transform hand;
     public GameObject usedWeapon;
     PlayerCombat combat;
+    public int gold;
     private int slcIndex = -1;
     void Start()
     {
@@ -56,30 +58,92 @@ public class Inventory : MonoBehaviour
             slots[i].SetSelected(false);
         }
     }
+    public int GetFirstEmptySlotIndex()
+    {
+        for (int i = 0; i < weapons.Length; i++)
+        {
+            if (weapons[i] == null)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     public void AddItem(Weapon newWeapon)
     {
+        // TEŞHİS: kimin çağırdığını ve elin durumunu Console'a yazar. Sorunu bulunca sil.
+        Debug.Log($"AddItem: {newWeapon.name} | elde: {(equippedWeapon.Weapon != null ? equippedWeapon.Weapon.name : "BOŞ")}\n{Environment.StackTrace}");
+
         if (equippedWeapon.Weapon == null)
         {
             equippedWeapon.Weapon = newWeapon;
             equippedWeapon.weaponImage.sprite = newWeapon.weaponIcon;
             equippedWeapon.weaponModel = newWeapon.weaponModel;
-            usedWeapon = Instantiate(equippedWeapon.weaponModel,hand.position,equippedWeapon.weaponModel.transform.rotation);
+
+            // Elde zaten bir model varsa üst üste ikinci kopya oluşmasın
+            if (usedWeapon != null) Destroy(usedWeapon);
+
+            if (equippedWeapon.weaponModel == null)
+            {
+                Debug.LogError($"'{newWeapon.name}' Weapon asset'inde weaponModel atanmamış, elde model oluşmaz!", newWeapon);
+                return;
+            }
+            if (hand == null)
+            {
+                Debug.LogError("Inventory üzerinde 'hand' atanmamış, elde model oluşmaz!", this);
+                return;
+            }
+
+            usedWeapon = Instantiate(equippedWeapon.weaponModel, hand.position, equippedWeapon.weaponModel.transform.rotation);
             usedWeapon.transform.SetParent(hand);
+            MakeHeldModelInert(usedWeapon);
+
+            // TEŞHİS: model oluştu mu, nerede, görünür mü? Sorunu bulunca sil.
+            Debug.Log($"[Elde Spawn] model: {usedWeapon.name} | hand: {hand.name} | dünya konumu: {usedWeapon.transform.position} | " +
+                      $"lossyScale: {usedWeapon.transform.lossyScale} | renderer sayısı: {usedWeapon.GetComponentsInChildren<Renderer>(true).Length} | " +
+                      $"aktif: {usedWeapon.activeInHierarchy}", usedWeapon);
+            StartCoroutine(CheckHeldModel(usedWeapon));
+
             equippedWeapon.Timer();
             combat.CalculateRange(usedWeapon);
             return;
         }
         for (int i = 0; i < slots.Length; i++)
         {
-                if (weapons[i] == null)
-                {
-                    weapons[i] = newWeapon;
-                    slots[i].weapon = newWeapon;
-                    slots[i].slotSprite.sprite = newWeapon.weaponIcon;
-                    slots[i].slotSprites.SetActive(true);
-                    return;
-                }
+            if (weapons[i] == null)
+            {
+                weapons[i] = newWeapon;
+                slots[i].weapon = newWeapon;
+                slots[i].slotSprite.sprite = newWeapon.weaponIcon;
+                slots[i].slotSprites.SetActive(true);
+                return;
+            }
         }
+    }
+
+    // Elde duran model yerden toplanabilir bir obje (Collectible) olarak kalmasın:
+    // kendini toplamasın, fizik uygulanıp elden düşmesin.
+    private void MakeHeldModelInert(GameObject model)
+    {
+        foreach (var c in model.GetComponentsInChildren<Collectible>(true))
+        {
+            c.enabled = false;
+        }
+        foreach (var body in model.GetComponentsInChildren<Rigidbody2D>(true))
+        {
+            body.simulated = false;
+        }
+    }
+
+    // TEŞHİS: Model oluşup sonra başka bir şey tarafından yok edildi mi?
+    private IEnumerator CheckHeldModel(GameObject model)
+    {
+        yield return new WaitForSeconds(0.5f);
+        if (model == null)
+            Debug.LogWarning("[Elde Spawn] 0.5 sn sonra model YOK: oluştu ama bir şey onu yok etti.", this);
+        else
+            Debug.Log($"[Elde Spawn] 0.5 sn sonra model VAR | konum: {model.transform.position} | aktif: {model.activeInHierarchy}", this);
     }
 
     public void RemoveItem()
@@ -103,7 +167,6 @@ public class Inventory : MonoBehaviour
 
     public void SwapItem()
     {
-        
         if (equippedWeapon.Weapon != null && activeSlot != null && activeSlot.weapon != null)
         {
             Weapon temporaryWeapon = equippedWeapon.Weapon;
@@ -116,11 +179,10 @@ public class Inventory : MonoBehaviour
                 Destroy(usedWeapon);
             }
             equippedWeapon.weaponModel = equippedWeapon.Weapon.weaponModel;
-            usedWeapon = Instantiate(equippedWeapon.Weapon.weaponModel,hand.position,equippedWeapon.weaponModel.transform.rotation);
+            usedWeapon = Instantiate(equippedWeapon.weaponModel, hand.position, equippedWeapon.weaponModel.transform.rotation);
             usedWeapon.transform.SetParent(hand);
+            MakeHeldModelInert(usedWeapon);
             combat.CalculateRange(usedWeapon);
         }
     }
-
-
 }

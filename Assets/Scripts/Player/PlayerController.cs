@@ -1,4 +1,7 @@
+using JetBrains.Annotations;
+using NUnit.Framework;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -13,17 +16,17 @@ public class PlayerController : MonoBehaviour
     public float jumpPower = 50f;
     public float speed = 5f;
     [SerializeField] private float distance = 20f;
-
+    [SerializeField] Compas compass;
     Rigidbody2D rb;
     public CapsuleCollider2D normalcollider;
 
     [Header("EnemyCollider")]
     [SerializeField] BoxCollider2D col;
     [SerializeField] float smallsize = 0.5f;
-
+    [SerializeField] Compass com;
     bool isGrounded = true;
     bool isRolling = false;
-
+    private bool facingRight = true;
     Vector2 colliderSize;
     Vector2 colliderCenter;
     private PlayerControls controls;
@@ -34,10 +37,19 @@ public class PlayerController : MonoBehaviour
     float movement;
     [HideInInspector] public bool collecting;
     [HideInInspector] public bool isAttacking = false;
-    [SerializeField] private Inventory inv;
+    [SerializeField] public Inventory inv;
+
+    public static PlayerController Instance { get; private set; }
 
     private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
         rb = GetComponent<Rigidbody2D>();
         normalcollider = GetComponent<CapsuleCollider2D>();
         combat = GetComponent<PlayerCombat>();
@@ -51,6 +63,8 @@ public class PlayerController : MonoBehaviour
     private void Start()
     {
         inventory.SetActive(false);
+        Cursor.visible = false;
+        Cursor.lockState = CursorLockMode.Locked;
     }
 
     private void OnEnable()
@@ -63,6 +77,7 @@ public class PlayerController : MonoBehaviour
         controls.Player.Collect.canceled += Collect;
         controls.Player.Inventory.performed += ToggleInventory;
         controls.Player.Attack.performed += Attack;
+        controls.Player.Compass.performed += ctx => Compass();
     }
 
     private void OnDisable()
@@ -75,13 +90,13 @@ public class PlayerController : MonoBehaviour
         controls.Player.Collect.canceled -= Collect;
         controls.Player.Inventory.performed -= ToggleInventory;
         controls.Player.Attack.performed -= Attack;
-      
+        controls.Player.Compass.canceled -= ctx => Compass();
+
     }
 
     private void Update()
     {
         moveInput = controls.Player.Movement.ReadValue<Vector2>();
-        HandleRotation();
     }
 
     private void FixedUpdate()
@@ -90,11 +105,7 @@ public class PlayerController : MonoBehaviour
             return;
 
         GroundChecker();
-
-        if (isGrounded)
-        {
-            Move();
-        }
+        Move();
     }
 
     void Move()
@@ -102,6 +113,14 @@ public class PlayerController : MonoBehaviour
         movement = moveInput.x;
         rb.linearVelocity = new Vector2(movement * speed, rb.linearVelocity.y);
         anim.SetFloat("Velocity", Mathf.Abs(rb.linearVelocity.x));
+        if (movement > 0 && !facingRight)
+        {
+            Flip();
+        }
+        else if (movement < 0 && facingRight)
+        {
+            Flip();
+        }
     }
 
     void Jump(InputAction.CallbackContext ctx)
@@ -109,6 +128,8 @@ public class PlayerController : MonoBehaviour
         if (isGrounded)
         {
             rb.AddForce(Vector2.up * jumpPower, ForceMode2D.Impulse);
+            // Zıplama Animasyonu (Yazım yanlışı olan 'Jumpnig' parametresi Animator'dekiyle eşleşmeli)
+            anim.SetTrigger("Jumping");
         }
     }
 
@@ -116,13 +137,13 @@ public class PlayerController : MonoBehaviour
     {
         if (context.performed)
         {
-            if (isGrounded && !isRolling && inv.equippedWeapon.Weapon != null)
+            if (isGrounded && !isRolling && inv?.equippedWeapon?.Weapon != null)
             {
                 isAttacking = true;
                 combat.PerformAttack();
             }
         }
-        
+
     }
     public void Collect(InputAction.CallbackContext context)
     {
@@ -148,6 +169,9 @@ public class PlayerController : MonoBehaviour
     {
         isRolling = true;
 
+        // Animator'daki Rolling bool parametresini true (AÇIK) yapıyoruz
+        anim.SetBool("Rolling", true);
+
         if (col != null) col.enabled = false;
 
         Vector2 newsize = normalcollider.size;
@@ -170,21 +194,16 @@ public class PlayerController : MonoBehaviour
 
         if (col != null) col.enabled = true;
 
+        // Takla atma süresi bittiğinde Animator'daki Rolling bool parametresini false (KAPALI) yapıyoruz
+        anim.SetBool("Rolling", false);
         isRolling = false;
     }
 
-    void HandleRotation()
+    void Flip()
     {
+        facingRight = !facingRight;
         Vector3 currentScale = transform.localScale;
-
-        if (movement < 0)
-        {
-            currentScale.x = -Mathf.Abs(currentScale.x);
-        }
-        else if (movement > 0)
-        {
-            currentScale.x = Mathf.Abs(currentScale.x);
-        }
+        currentScale.x *= -1;
         transform.localScale = currentScale;
     }
 
@@ -222,6 +241,14 @@ public class PlayerController : MonoBehaviour
                     inv.activeSlot = null;
                 }
             }
+        }
+    }
+
+    void Compass()
+    {
+        if (EnemyController.allEnemies == null)
+        {
+            compass.SpawnIsland();
         }
     }
 }

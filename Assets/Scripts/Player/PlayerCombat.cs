@@ -36,9 +36,25 @@ public class PlayerCombat : MonoBehaviour
 
     public void PerformAttack()
     {
+        Debug.Log("PerformAttack çağrıldı");
         if (inv.equippedWeapon == null || inv.equippedWeapon.Weapon == null || inv.usedWeapon == null) return;
-
+        switch (inv.equippedWeapon.Weapon.type)
+        {
+            case Weapon.WeaponTypes.Sword:
+                animator.SetInteger("AttackIndex", 0);
+                break;
+            case Weapon.WeaponTypes.Spear:
+              //  animator.SetInteger("AttackIndex", 1);
+                break;
+            case Weapon.WeaponTypes.THSword:
+                animator.SetInteger("AttackIndex", 1);
+                break;
+            case Weapon.WeaponTypes.Axe:
+                animator.SetInteger("AttackIndex", 1);
+                break;
+        }
         animator.SetTrigger("isAttacking");
+
 
         // UI slotu (equippedWeapon) yerine eldeki silahın (usedWeapon) konumunu kullanıyoruz:
         Collider2D[] hitEnemies = Physics2D.OverlapCircleAll(inv.usedWeapon.transform.position, attackRange, enemyLayer);

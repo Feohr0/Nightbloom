@@ -11,7 +11,10 @@ public class Weapon: ScriptableObject
     public float attackDamage;
     public WeaponTypes type;
 
+    public float dropWeight;
     public GameObject weaponModel;
+    public int buyCost;
+    public int sellCost;
     public enum WeaponTypes
     {
         Spear,
