@@ -1,5 +1,6 @@
-using NUnit.Framework.Interfaces;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.VFX;
 
 public class PlayerCombat : MonoBehaviour
 {
@@ -10,6 +11,10 @@ public class PlayerCombat : MonoBehaviour
     [SerializeField] LayerMask enemyLayer;
     MeshFilter meshFilter;
 
+    [Header("VFX (VFXManager ile oynatılır)")]
+    [SerializeField] GameObject swingVfx;   // her saldırıda silahın olduğu noktada
+    [SerializeField] GameObject hitVfx;     // vurulan her düşmanın üzerinde
+
     private void Awake()
     {
         controller = GetComponent<PlayerController>();
@@ -19,7 +24,7 @@ public class PlayerCombat : MonoBehaviour
     public void CalculateRange(GameObject equippedWeapon)
     {
         // Alt objelerde olma ihtimaline karşı GetComponentInChildren kullanıldı
-        meshFilter = equippedWeapon.GetComponentInChildren<MeshFilter>();
+        meshFilter = equippedWeapon.GetComponent<MeshFilter>();
         if (meshFilter != null && meshFilter.sharedMesh != null)
         {
             Vector3 boundsSize = meshFilter.sharedMesh.bounds.size;
@@ -44,7 +49,7 @@ public class PlayerCombat : MonoBehaviour
                 animator.SetInteger("AttackIndex", 0);
                 break;
             case Weapon.WeaponTypes.Spear:
-              //  animator.SetInteger("AttackIndex", 1);
+                //  animator.SetInteger("AttackIndex", 1);
                 break;
             case Weapon.WeaponTypes.THSword:
                 animator.SetInteger("AttackIndex", 1);
@@ -55,26 +60,48 @@ public class PlayerCombat : MonoBehaviour
         }
         animator.SetTrigger("isAttacking");
 
+        Vector3 origin = inv.usedWeapon.transform.position;
+        float dirX = controller != null ? controller.FacingDirection.x : 1f;
+        float damage = inv.equippedWeapon.Weapon.attackDamage;
 
-        // UI slotu (equippedWeapon) yerine eldeki silahın (usedWeapon) konumunu kullanıyoruz:
-        Collider2D[] hitEnemies = Physics2D.OverlapCircleAll(inv.usedWeapon.transform.position, attackRange, enemyLayer);
+        VFXManager.Play(swingVfx, origin, dirX);
+
+        Collider2D[] hitEnemies = Physics2D.OverlapCircleAll(origin, attackRange, enemyLayer);
+
+        // Bir düşmanın birden fazla collider'ı varsa tek seferde tek hasar alsın
+        var damaged = new HashSet<object>();
 
         foreach (Collider2D enemy in hitEnemies)
         {
-            if (enemy.TryGetComponent<EnemyController>(out EnemyController enemCont))
+            // Yeni düşmanlar IDamageable üzerinden, eski EnemyController geçiş için ayrıca desteklenir
+            IDamageable target = enemy.GetComponentInParent<IDamageable>();
+
+            if (target != null)
             {
-                enemCont.TakeDamage(inv.equippedWeapon.Weapon.attackDamage);
+                if (!damaged.Add(target)) continue;
+                target.TakeDamage(damage);
             }
-            Debug.Log("Enemy hit! " + inv.equippedWeapon.Weapon.attackDamage);
+            else if (enemy.TryGetComponent<EnemyController>(out EnemyController enemCont))
+            {
+                if (!damaged.Add(enemCont)) continue;
+                enemCont.TakeDamage(damage);
+            }
+            else
+            {
+                continue;
+            }
+
+            VFXManager.Play(hitVfx, enemy.ClosestPoint(origin), dirX);
+            Debug.Log("Enemy hit! " + damage);
         }
     }
 
     private void OnDrawGizmos()
     {
-        if (inv != null && inv.equippedWeapon != null && attackRange > 0)
+        if (inv != null && inv.equippedWeapon != null && inv.usedWeapon != null && attackRange > 0)
         {
             Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(inv.equippedWeapon.transform.position, attackRange);
+            Gizmos.DrawWireSphere(inv.usedWeapon.transform.position, attackRange);
         }
     }
 }

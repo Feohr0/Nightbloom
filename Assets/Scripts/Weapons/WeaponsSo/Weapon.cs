@@ -10,7 +10,7 @@ public class Weapon: ScriptableObject
     public float attackSpeed;
     public float attackDamage;
     public WeaponTypes type;
-
+    public AnimationClip VFXclip;
     public float dropWeight;
     public GameObject weaponModel;
     public int buyCost;

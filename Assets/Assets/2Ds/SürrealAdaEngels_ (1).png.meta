@@ -1,0 +1,689 @@
+fileFormatVersion: 2
+guid: 8ec9a84643d0288428c4be4159d5d61e
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7412811917585100797
+    second: "S\xFCrrealAdaEngels_ (1)_0"
+  - first:
+      213: 1817645874007143098
+    second: "S\xFCrrealAdaEngels_ (1)_1"
+  - first:
+      213: -62589062351708499
+    second: "S\xFCrrealAdaEngels_ (1)_2"
+  - first:
+      213: -5107029651631341431
+    second: "S\xFCrrealAdaEngels_ (1)_3"
+  - first:
+      213: 8153137454412144559
+    second: "S\xFCrrealAdaEngels_ (1)_4"
+  - first:
+      213: -8264017769132224296
+    second: "S\xFCrrealAdaEngels_ (1)_5"
+  - first:
+      213: 3478369447065454871
+    second: "S\xFCrrealAdaEngels_ (1)_6"
+  - first:
+      213: 788155995102423534
+    second: "S\xFCrrealAdaEngels_ (1)_7"
+  - first:
+      213: 987915768577007574
+    second: "S\xFCrrealAdaEngels_ (1)_8"
+  - first:
+      213: -1609660001257323663
+    second: "S\xFCrrealAdaEngels_ (1)_9"
+  - first:
+      213: 369968568530430499
+    second: "S\xFCrrealAdaEngels_ (1)_10"
+  - first:
+      213: 298478084607406022
+    second: "S\xFCrrealAdaEngels_ (1)_11"
+  - first:
+      213: 6261703385127180368
+    second: "S\xFCrrealAdaEngels_ (1)_12"
+  - first:
+      213: 5752031284974293361
+    second: "S\xFCrrealAdaEngels_ (1)_13"
+  - first:
+      213: 133649226635266258
+    second: "S\xFCrrealAdaEngels_ (1)_14"
+  - first:
+      213: -6170661625797290933
+    second: "S\xFCrrealAdaEngels_ (1)_15"
+  - first:
+      213: 509052003208053295
+    second: "S\xFCrrealAdaEngels_ (1)_16"
+  - first:
+      213: 952895522342399114
+    second: "S\xFCrrealAdaEngels_ (1)_17"
+  - first:
+      213: -6661518389293821111
+    second: "S\xFCrrealAdaEngels_ (1)_18"
+  - first:
+      213: -7828604788603818539
+    second: "S\xFCrrealAdaEngels_ (1)_19"
+  - first:
+      213: -3927105024237526162
+    second: "S\xFCrrealAdaEngels_ (1)_20"
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_0"
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 2329
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 300de81f5d6602990800000000000000
+      internalID: -7412811917585100797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_1"
+      rect:
+        serializedVersion: 2
+        x: 989
+        y: 2496
+        width: 511
+        height: 334
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab276a7ca43993910800000000000000
+      internalID: 1817645874007143098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_2"
+      rect:
+        serializedVersion: 2
+        x: 1721
+        y: 2511
+        width: 511
+        height: 294
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dae93b35493a12ff0800000000000000
+      internalID: -62589062351708499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_3"
+      rect:
+        serializedVersion: 2
+        x: 2495
+        y: 2334
+        width: 514
+        height: 579
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 980802d079f2029b0800000000000000
+      internalID: -5107029651631341431
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_4"
+      rect:
+        serializedVersion: 2
+        x: 3301
+        y: 2273
+        width: 513
+        height: 620
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: faf1b2f4153c52170800000000000000
+      internalID: 8153137454412144559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_5"
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 2088
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d09b55af9f405d80800000000000000
+      internalID: -8264017769132224296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_6"
+      rect:
+        serializedVersion: 2
+        x: 2249
+        y: 1539
+        width: 514
+        height: 579
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71988e93596a54030800000000000000
+      internalID: 3478369447065454871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_7"
+      rect:
+        serializedVersion: 2
+        x: 3027
+        y: 1541
+        width: 513
+        height: 620
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee9aca3a3b710fa00800000000000000
+      internalID: 788155995102423534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_8"
+      rect:
+        serializedVersion: 2
+        x: 92
+        y: 1712
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6df1a064828c5bd00800000000000000
+      internalID: 987915768577007574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_9"
+      rect:
+        serializedVersion: 2
+        x: 1449
+        y: 1605
+        width: 511
+        height: 294
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17307e7d1c659a9e0800000000000000
+      internalID: -1609660001257323663
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_10"
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 1238
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32ae051f374622500800000000000000
+      internalID: 369968568530430499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_11"
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 1082
+        width: 511
+        height: 334
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6cf634e8c38642400800000000000000
+      internalID: 298478084607406022
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_12"
+      rect:
+        serializedVersion: 2
+        x: 1907
+        y: 1081
+        width: 511
+        height: 294
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 058dd578d0a06e650800000000000000
+      internalID: 6261703385127180368
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_13"
+      rect:
+        serializedVersion: 2
+        x: 2651
+        y: 1091
+        width: 511
+        height: 334
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17193d56af153df40800000000000000
+      internalID: 5752031284974293361
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_14"
+      rect:
+        serializedVersion: 2
+        x: 3359
+        y: 1098
+        width: 511
+        height: 334
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d8c9167341dad100800000000000000
+      internalID: 133649226635266258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_15"
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 719
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b44d735e1f76d5aa0800000000000000
+      internalID: -6170661625797290933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_16"
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 634
+        width: 1013
+        height: 296
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f22ca6f8914801700800000000000000
+      internalID: 509052003208053295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_17"
+      rect:
+        serializedVersion: 2
+        x: 2616
+        y: 586
+        width: 1023
+        height: 337
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8c674dcd6d593d00800000000000000
+      internalID: 952895522342399114
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_18"
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 103
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 943d865b1588d83a0800000000000000
+      internalID: -6661518389293821111
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_19"
+      rect:
+        serializedVersion: 2
+        x: 1277
+        y: 151
+        width: 1013
+        height: 296
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5dde8582c653b5390800000000000000
+      internalID: -7828604788603818539
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "S\xFCrrealAdaEngels_ (1)_20"
+      rect:
+        serializedVersion: 2
+        x: 2727
+        y: 90
+        width: 1013
+        height: 336
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e63aba289ce1089c0800000000000000
+      internalID: -3927105024237526162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      "S\xFCrrealAdaEngels_ (1)_0": -7412811917585100797
+      "S\xFCrrealAdaEngels_ (1)_1": 1817645874007143098
+      "S\xFCrrealAdaEngels_ (1)_10": 369968568530430499
+      "S\xFCrrealAdaEngels_ (1)_11": 298478084607406022
+      "S\xFCrrealAdaEngels_ (1)_12": 6261703385127180368
+      "S\xFCrrealAdaEngels_ (1)_13": 5752031284974293361
+      "S\xFCrrealAdaEngels_ (1)_14": 133649226635266258
+      "S\xFCrrealAdaEngels_ (1)_15": -6170661625797290933
+      "S\xFCrrealAdaEngels_ (1)_16": 509052003208053295
+      "S\xFCrrealAdaEngels_ (1)_17": 952895522342399114
+      "S\xFCrrealAdaEngels_ (1)_18": -6661518389293821111
+      "S\xFCrrealAdaEngels_ (1)_19": -7828604788603818539
+      "S\xFCrrealAdaEngels_ (1)_2": -62589062351708499
+      "S\xFCrrealAdaEngels_ (1)_20": -3927105024237526162
+      "S\xFCrrealAdaEngels_ (1)_3": -5107029651631341431
+      "S\xFCrrealAdaEngels_ (1)_4": 8153137454412144559
+      "S\xFCrrealAdaEngels_ (1)_5": -8264017769132224296
+      "S\xFCrrealAdaEngels_ (1)_6": 3478369447065454871
+      "S\xFCrrealAdaEngels_ (1)_7": 788155995102423534
+      "S\xFCrrealAdaEngels_ (1)_8": 987915768577007574
+      "S\xFCrrealAdaEngels_ (1)_9": -1609660001257323663
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

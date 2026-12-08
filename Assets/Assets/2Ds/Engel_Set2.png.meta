@@ -1,0 +1,819 @@
+fileFormatVersion: 2
+guid: da63acd7d6f3b4340b743e6b1a3db7ff
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3141328088740562053
+    second: Engel_Set2_0
+  - first:
+      213: 7068403914267913049
+    second: Engel_Set2_1
+  - first:
+      213: 6647262633158094000
+    second: Engel_Set2_2
+  - first:
+      213: 1863981953476154391
+    second: Engel_Set2_3
+  - first:
+      213: 1981657412028817897
+    second: Engel_Set2_4
+  - first:
+      213: 4233320709453317547
+    second: Engel_Set2_5
+  - first:
+      213: -2552802648396805593
+    second: Engel_Set2_6
+  - first:
+      213: 8824924315524392706
+    second: Engel_Set2_7
+  - first:
+      213: -6207176137283568569
+    second: Engel_Set2_8
+  - first:
+      213: 393173214446176566
+    second: Engel_Set2_9
+  - first:
+      213: -8802452372714402783
+    second: Engel_Set2_10
+  - first:
+      213: -7007448856858228253
+    second: Engel_Set2_11
+  - first:
+      213: 5388875146199200350
+    second: Engel_Set2_12
+  - first:
+      213: 777515979106602839
+    second: Engel_Set2_13
+  - first:
+      213: -7337829521427963145
+    second: Engel_Set2_14
+  - first:
+      213: -1116744257822606867
+    second: Engel_Set2_15
+  - first:
+      213: 7217724643555112683
+    second: Engel_Set2_16
+  - first:
+      213: -6869865819062929100
+    second: Engel_Set2_17
+  - first:
+      213: -1911654941444952357
+    second: Engel_Set2_18
+  - first:
+      213: 8256687846562308917
+    second: Engel_Set2_19
+  - first:
+      213: 5495491009983424328
+    second: Engel_Set2_20
+  - first:
+      213: -7726321028074922183
+    second: Engel_Set2_21
+  - first:
+      213: -8948207921826245754
+    second: Engel_Set2_22
+  - first:
+      213: 6827803915650638003
+    second: Engel_Set2_23
+  - first:
+      213: 8110754521594546098
+    second: Engel_Set2_24
+  - first:
+      213: 729312599648903461
+    second: Engel_Set2_25
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Engel_Set2_0
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 1507
+        width: 204
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5848654d04d389b20800000000000000
+      internalID: 3141328088740562053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_1
+      rect:
+        serializedVersion: 2
+        x: 574
+        y: 1468
+        width: 152
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95b6be6f8e3081260800000000000000
+      internalID: 7068403914267913049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_2
+      rect:
+        serializedVersion: 2
+        x: 854
+        y: 1331
+        width: 294
+        height: 258
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bcad1a6522df3c50800000000000000
+      internalID: 6647262633158094000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_3
+      rect:
+        serializedVersion: 2
+        x: 1255
+        y: 1355
+        width: 269
+        height: 179
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7145facf5b13ed910800000000000000
+      internalID: 1863981953476154391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_4
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 1284
+        width: 249
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e16f7ebae2408b10800000000000000
+      internalID: 1981657412028817897
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_5
+      rect:
+        serializedVersion: 2
+        x: 626
+        y: 1291
+        width: 82
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba5054391c6cfba30800000000000000
+      internalID: 4233320709453317547
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_6
+      rect:
+        serializedVersion: 2
+        x: 1635
+        y: 1298
+        width: 643
+        height: 173
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72ac1a0448f929cd0800000000000000
+      internalID: -2552802648396805593
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_7
+      rect:
+        serializedVersion: 2
+        x: 845
+        y: 997
+        width: 294
+        height: 258
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 207e98498ed687a70800000000000000
+      internalID: 8824924315524392706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_8
+      rect:
+        serializedVersion: 2
+        x: 1258
+        y: 1166
+        width: 235
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74c7eeea03eabd9a0800000000000000
+      internalID: -6207176137283568569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_9
+      rect:
+        serializedVersion: 2
+        x: 140
+        y: 998
+        width: 307
+        height: 131
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 639434694f4d47500800000000000000
+      internalID: 393173214446176566
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_10
+      rect:
+        serializedVersion: 2
+        x: 621
+        y: 1096
+        width: 82
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12c4014543867d580800000000000000
+      internalID: -8802452372714402783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_11
+      rect:
+        serializedVersion: 2
+        x: 1563
+        y: 946
+        width: 717
+        height: 204
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e98f39446a80ce90800000000000000
+      internalID: -7007448856858228253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_12
+      rect:
+        serializedVersion: 2
+        x: 616
+        y: 909
+        width: 82
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e52722cd46129ca40800000000000000
+      internalID: 5388875146199200350
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_13
+      rect:
+        serializedVersion: 2
+        x: 1263
+        y: 944
+        width: 152
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75fc6ddd9aa4aca00800000000000000
+      internalID: 777515979106602839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_14
+      rect:
+        serializedVersion: 2
+        x: 163
+        y: 707
+        width: 267
+        height: 114
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f269e08deaca2a90800000000000000
+      internalID: -7337829521427963145
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_15
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 665
+        width: 82
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de9b687a3078080f0800000000000000
+      internalID: -1116744257822606867
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_16
+      rect:
+        serializedVersion: 2
+        x: 834
+        y: 645
+        width: 294
+        height: 258
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be67fa972528a2460800000000000000
+      internalID: 7217724643555112683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_17
+      rect:
+        serializedVersion: 2
+        x: 1267
+        y: 683
+        width: 152
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 439f7288f6559a0a0800000000000000
+      internalID: -6869865819062929100
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_18
+      rect:
+        serializedVersion: 2
+        x: 1617
+        y: 549
+        width: 626
+        height: 274
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bdead0a85ff6875e0800000000000000
+      internalID: -1911654941444952357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_19
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 432
+        width: 233
+        height: 155
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 533a1a3c9d5a59270800000000000000
+      internalID: 8256687846562308917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_20
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 360
+        width: 269
+        height: 179
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8472a6c05f7e34c40800000000000000
+      internalID: 5495491009983424328
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_21
+      rect:
+        serializedVersion: 2
+        x: 1033
+        y: 399
+        width: 356
+        height: 155
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93f96f4f5f796c490800000000000000
+      internalID: -7726321028074922183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_22
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 78
+        width: 281
+        height: 187
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 683d5330e4491d380800000000000000
+      internalID: -8948207921826245754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_23
+      rect:
+        serializedVersion: 2
+        x: 646
+        y: 113
+        width: 235
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b0a06c6c7b31ce50800000000000000
+      internalID: 6827803915650638003
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_24
+      rect:
+        serializedVersion: 2
+        x: 1027
+        y: 141
+        width: 356
+        height: 155
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b74908c3403f8070800000000000000
+      internalID: 8110754521594546098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engel_Set2_25
+      rect:
+        serializedVersion: 2
+        x: 1535
+        y: 166
+        width: 716
+        height: 254
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5212a4002f90f1a00800000000000000
+      internalID: 729312599648903461
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Engel_Set2_0: 3141328088740562053
+      Engel_Set2_1: 7068403914267913049
+      Engel_Set2_10: -8802452372714402783
+      Engel_Set2_11: -7007448856858228253
+      Engel_Set2_12: 5388875146199200350
+      Engel_Set2_13: 777515979106602839
+      Engel_Set2_14: -7337829521427963145
+      Engel_Set2_15: -1116744257822606867
+      Engel_Set2_16: 7217724643555112683
+      Engel_Set2_17: -6869865819062929100
+      Engel_Set2_18: -1911654941444952357
+      Engel_Set2_19: 8256687846562308917
+      Engel_Set2_2: 6647262633158094000
+      Engel_Set2_20: 5495491009983424328
+      Engel_Set2_21: -7726321028074922183
+      Engel_Set2_22: -8948207921826245754
+      Engel_Set2_23: 6827803915650638003
+      Engel_Set2_24: 8110754521594546098
+      Engel_Set2_25: 729312599648903461
+      Engel_Set2_3: 1863981953476154391
+      Engel_Set2_4: 1981657412028817897
+      Engel_Set2_5: 4233320709453317547
+      Engel_Set2_6: -2552802648396805593
+      Engel_Set2_7: 8824924315524392706
+      Engel_Set2_8: -6207176137283568569
+      Engel_Set2_9: 393173214446176566
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

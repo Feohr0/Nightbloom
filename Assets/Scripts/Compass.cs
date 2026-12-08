@@ -8,11 +8,7 @@ public class Compas : MonoBehaviour
    
     public void SpawnIsland()
     {
-        if (levels != null)
-        {
-            int level = Random.Range(0, levels.Length);
-            SceneManager.LoadScene(level);
-        }
+        IslandManager.Instance.TravelToNext();
 
     }
 }

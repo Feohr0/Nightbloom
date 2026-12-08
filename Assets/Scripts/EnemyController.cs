@@ -1,23 +1,36 @@
+using NUnit.Framework.Internal;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 
-public class EnemyController : MonoBehaviour
+public class EnemyController : MonoBehaviour,IDamageable
 {
+    [Header("Jump & Obstacle Settings")]
+    [SerializeField] private float jumpForce = 10f;
+    [SerializeField] private float jumpCooldown = 0.5f;
+    [SerializeField] private Transform groundCheck;
+    [SerializeField] private float groundCheckRadius = 0.2f;
+    [SerializeField] private Transform obstacleCheck;
+    [SerializeField] private float obstacleRayDistance = 0.8f;
+    [SerializeField] private float maxObstacleHeight = 1.5f;
+    [SerializeField] private LayerMask obstacleLayer;
+
+    private bool isGrounded;
+    private float nextJumpTime = 0f;
     public float enemyHp;
     Rigidbody2D rb;
     bool isDead = false;
-
+    MeshFilter filter;
     [Header("Weapon Settings")]
-    [SerializeField] private Weapon currentWeapon; // Düşmanın kullanacağı silah datası
-    [SerializeField] private Transform handTransform; // Silahın spawn olacağı el pozisyonu
+    [SerializeField] private Weapon currentWeapon;
+    [SerializeField] private Transform handTransform;
     private GameObject spawnedWeapon;
-    private float weaponDamage; // Silahtan okunacak hasar
+    private float weaponDamage;
 
     [Header("State Stats")]
     [SerializeField] float range;
-    [SerializeField] float attackRange;
-    [SerializeField] float aCd; // Artık silahtan okunarak ezilecek
+    float attackRange;
+    [SerializeField] float aCd;
     Transform player;
 
     [Header("Movement Stats")]
@@ -73,6 +86,13 @@ public class EnemyController : MonoBehaviour
         EquipWeapon();
     }
 
+    void CheckForObstacles(out bool lowObstacle, out bool highObstacle)
+    {
+        Vector2 forward =facingRight ? Vector2.right : Vector2.left;
+        Vector2 origin =obstacleCheck != null ? (Vector2)obstacleCheck.transform.position : (Vector2)transform.position;
+        lowObstacle = Physics2D.Raycast(origin, forward, obstacleRayDistance, obstacleLayer).collider != null;
+        highObstacle = Physics2D.Raycast(origin + Vector2.up * maxObstacleHeight, forward, obstacleRayDistance, obstacleLayer).collider != null;
+    }
     private void EquipWeapon()
     {
         if (currentWeapon != null)
@@ -91,6 +111,14 @@ public class EnemyController : MonoBehaviour
                 MakeHeldModelInert(spawnedWeapon);
             }
         }
+        CalculateRange(spawnedWeapon);
+    }
+    private void Jump()
+    {
+        if (!isGrounded || Time.time < nextJumpTime) return;
+
+        rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+        nextJumpTime = Time.time + jumpCooldown;
     }
     private void MakeHeldModelInert(GameObject model)
     {
@@ -152,7 +180,7 @@ public class EnemyController : MonoBehaviour
         if (isDead) return;
 
         enemyHp -= attackDamage;
-
+        Debug.Log("Take Damage is called");
         if (enemyHp <= 0)
         {
             Die();
@@ -203,14 +231,31 @@ public class EnemyController : MonoBehaviour
         rb.linearVelocity = new Vector2(direction * chaseSpeed, rb.linearVelocity.y);
         SetVelocityAnim(Mathf.Abs(rb.linearVelocity.x));
     }
-
+    public void CalculateRange(GameObject equippedWeapon)
+    {
+        // Alt objelerde olma ihtimaline karşı GetComponentInChildren kullanıldı
+        filter = spawnedWeapon.GetComponent<MeshFilter>();
+        if (filter != null && filter.sharedMesh != null)
+        {
+            Vector3 boundsSize = filter.sharedMesh.bounds.size;
+            float rawLength = Mathf.Max(boundsSize.x, boundsSize.y, boundsSize.z);
+            float maxScale = Mathf.Max(filter.transform.lossyScale.x, filter.transform.lossyScale.y, filter.transform.lossyScale.z);
+            attackRange = rawLength * maxScale;
+            Debug.Log("Yeni Otomatik Menzil Hesaplandı: " + attackRange);
+        }
+        else
+        {
+            Debug.LogWarning("Silah üzerinde MeshFilter bulunamadı! Varsayılan attackRange kullanılıyor: " + attackRange);
+        }
+    }
     void Attack()
     {
+        float dir = player.transform.position.x - gameObject.transform.position.x;
         rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
         SetVelocityAnim(0f);
         FacePlayer();
 
-        if (Time.time >= nextAt)
+        if (Time.time >= nextAt && dir < attackRange )
         {
             nextAt = Time.time + aCd;
             if (animator != null && hasAttackParam)

@@ -81,7 +81,6 @@ public class Inventory : MonoBehaviour
             equippedWeapon.weaponImage.sprite = newWeapon.weaponIcon;
             equippedWeapon.weaponModel = newWeapon.weaponModel;
 
-            // Elde zaten bir model varsa üst üste ikinci kopya oluşmasın
             if (usedWeapon != null) Destroy(usedWeapon);
 
             if (equippedWeapon.weaponModel == null)

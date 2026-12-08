@@ -1,0 +1,689 @@
+fileFormatVersion: 2
+guid: 4efa0da62ddcebf45a0ff86e19b04e4e
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3609918695536226299
+    second: Engels__0
+  - first:
+      213: -3393674331828120033
+    second: Engels__1
+  - first:
+      213: 4453430987937118895
+    second: Engels__2
+  - first:
+      213: 2336336004666439141
+    second: Engels__3
+  - first:
+      213: -626754382340716209
+    second: Engels__4
+  - first:
+      213: 7008317567523193639
+    second: Engels__5
+  - first:
+      213: -7370229495239642366
+    second: Engels__6
+  - first:
+      213: 5596028653799107235
+    second: Engels__7
+  - first:
+      213: -4360514977977182644
+    second: Engels__8
+  - first:
+      213: -864716781013916208
+    second: Engels__9
+  - first:
+      213: 2399059302181450946
+    second: Engels__10
+  - first:
+      213: -5297136830438800890
+    second: Engels__11
+  - first:
+      213: 8518252428736253880
+    second: Engels__12
+  - first:
+      213: 1039386873661793996
+    second: Engels__13
+  - first:
+      213: 8673704272249488786
+    second: Engels__14
+  - first:
+      213: -2763030144054673570
+    second: Engels__15
+  - first:
+      213: -3165467456471679680
+    second: Engels__16
+  - first:
+      213: -5800482483281958930
+    second: Engels__17
+  - first:
+      213: -4170288458527941429
+    second: Engels__18
+  - first:
+      213: -8471239110150560516
+    second: Engels__19
+  - first:
+      213: -1192654643335481767
+    second: Engels__20
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Engels__0
+      rect:
+        serializedVersion: 2
+        x: 47
+        y: 2329
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5009584921ef6edc0800000000000000
+      internalID: -3609918695536226299
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__1
+      rect:
+        serializedVersion: 2
+        x: 989
+        y: 2496
+        width: 511
+        height: 334
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f161608fc2f37e0d0800000000000000
+      internalID: -3393674331828120033
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__2
+      rect:
+        serializedVersion: 2
+        x: 1721
+        y: 2511
+        width: 511
+        height: 294
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: faa75b363e3cdcd30800000000000000
+      internalID: 4453430987937118895
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__3
+      rect:
+        serializedVersion: 2
+        x: 2495
+        y: 2334
+        width: 514
+        height: 579
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e53912c7355c6020800000000000000
+      internalID: 2336336004666439141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__4
+      rect:
+        serializedVersion: 2
+        x: 3301
+        y: 2273
+        width: 513
+        height: 620
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f49892fb5325d47f0800000000000000
+      internalID: -626754382340716209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__5
+      rect:
+        serializedVersion: 2
+        x: 1200
+        y: 2088
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 723895d22bb824160800000000000000
+      internalID: 7008317567523193639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__6
+      rect:
+        serializedVersion: 2
+        x: 2249
+        y: 1539
+        width: 514
+        height: 579
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 203722fb25fa7b990800000000000000
+      internalID: -7370229495239642366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__7
+      rect:
+        serializedVersion: 2
+        x: 3027
+        y: 1541
+        width: 513
+        height: 620
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3aa6a9e596619ad40800000000000000
+      internalID: 5596028653799107235
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__8
+      rect:
+        serializedVersion: 2
+        x: 92
+        y: 1712
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4656e30bb65c73c0800000000000000
+      internalID: -4360514977977182644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__9
+      rect:
+        serializedVersion: 2
+        x: 1449
+        y: 1605
+        width: 511
+        height: 294
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d5a85c4ba8eff3f0800000000000000
+      internalID: -864716781013916208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__10
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 1238
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c43f9d79bb2b4120800000000000000
+      internalID: 2399059302181450946
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__11
+      rect:
+        serializedVersion: 2
+        x: 1084
+        y: 1082
+        width: 511
+        height: 334
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6028e0f3e1acc76b0800000000000000
+      internalID: -5297136830438800890
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__12
+      rect:
+        serializedVersion: 2
+        x: 1907
+        y: 1081
+        width: 511
+        height: 294
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8bfcee9c379e63670800000000000000
+      internalID: 8518252428736253880
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__13
+      rect:
+        serializedVersion: 2
+        x: 2651
+        y: 1091
+        width: 511
+        height: 334
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc6a0dccad4ac6e00800000000000000
+      internalID: 1039386873661793996
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__14
+      rect:
+        serializedVersion: 2
+        x: 3359
+        y: 1098
+        width: 511
+        height: 334
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 295083294103f5870800000000000000
+      internalID: 8673704272249488786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__15
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 719
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5fbcef19beb7a9d0800000000000000
+      internalID: -2763030144054673570
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__16
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 634
+        width: 1013
+        height: 296
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04d32f4ae100214d0800000000000000
+      internalID: -3165467456471679680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__17
+      rect:
+        serializedVersion: 2
+        x: 2616
+        y: 586
+        width: 1023
+        height: 337
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee76a1ae9eb808fa0800000000000000
+      internalID: -5800482483281958930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__18
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 103
+        width: 813
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bccd78afdb82026c0800000000000000
+      internalID: -4170288458527941429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__19
+      rect:
+        serializedVersion: 2
+        x: 1277
+        y: 151
+        width: 1013
+        height: 296
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf4641079ec107a80800000000000000
+      internalID: -8471239110150560516
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Engels__20
+      rect:
+        serializedVersion: 2
+        x: 2727
+        y: 90
+        width: 1013
+        height: 336
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 956b44cbbe6d27fe0800000000000000
+      internalID: -1192654643335481767
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Engels__0: -3609918695536226299
+      Engels__1: -3393674331828120033
+      Engels__10: 2399059302181450946
+      Engels__11: -5297136830438800890
+      Engels__12: 8518252428736253880
+      Engels__13: 1039386873661793996
+      Engels__14: 8673704272249488786
+      Engels__15: -2763030144054673570
+      Engels__16: -3165467456471679680
+      Engels__17: -5800482483281958930
+      Engels__18: -4170288458527941429
+      Engels__19: -8471239110150560516
+      Engels__2: 4453430987937118895
+      Engels__20: -1192654643335481767
+      Engels__3: 2336336004666439141
+      Engels__4: -626754382340716209
+      Engels__5: 7008317567523193639
+      Engels__6: -7370229495239642366
+      Engels__7: 5596028653799107235
+      Engels__8: -4360514977977182644
+      Engels__9: -864716781013916208
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

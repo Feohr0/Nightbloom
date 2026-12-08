@@ -36,7 +36,7 @@ public class TutorialItemOffer : MonoBehaviour
     [SerializeField] private float maxTextWidth = 6f;
 
     [Header("Yazı Ayarları")]
-    [SerializeField, TextArea] private string dialogueMessage = "I will sell you this for {0} gold.\n[{1}] Satın al";
+    [SerializeField, TextArea] private string dialogueMessage = "I will sell you this item for {0} gold.\n[{1}] Buy";
     [SerializeField] private TMP_FontAsset font;
     [SerializeField] private float fontSize = 4f;
     [SerializeField] private FontStyles fontStyle = FontStyles.Normal;
