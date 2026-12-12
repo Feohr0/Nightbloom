@@ -12,6 +12,7 @@ public class PooledVFX : MonoBehaviour
     VFXManager owner;
     ParticleSystem[] systems;
     TrailRenderer[] trails;
+    Animator[] animators;
     float autoLifetime;
     float timer;
     bool active;
@@ -24,19 +25,45 @@ public class PooledVFX : MonoBehaviour
 
         systems = GetComponentsInChildren<ParticleSystem>(true);
         trails = GetComponentsInChildren<TrailRenderer>(true);
+        animators = GetComponentsInChildren<Animator>(true);
 
         autoLifetime = fallbackLifetime;
 
-        // Particle System varsa süre otomatik hesaplanır: duration + en uzun parçacık ömrü
+        // Particle System varsa süre otomatik hesaplanır: duration + başlangıç gecikmesi + en uzun parçacık ömrü
         if (systems.Length > 0)
         {
             float max = 0f;
             foreach (ParticleSystem ps in systems)
             {
                 var main = ps.main;
-                max = Mathf.Max(max, main.duration + main.startLifetime.constantMax);
+                max = Mathf.Max(max, main.duration + MaxOf(main.startDelay) + MaxOf(main.startLifetime));
             }
             autoLifetime = max;
+        }
+        else
+        {
+            // Sprite animasyon klibi olan efektlerde süre, Animator'daki en uzun klibin süresidir
+            float clipMax = 0f;
+            foreach (Animator anim in animators)
+            {
+                if (anim.runtimeAnimatorController == null) continue;
+
+                float speed = Mathf.Max(0.01f, anim.speed);
+                foreach (AnimationClip clip in anim.runtimeAnimatorController.animationClips)
+                    clipMax = Mathf.Max(clipMax, clip.length / speed);
+            }
+            if (clipMax > 0f) autoLifetime = clipMax;
+        }
+    }
+
+    // Curve / Random Between Two Curves modlarında constantMax güvenilir değildir
+    static float MaxOf(ParticleSystem.MinMaxCurve c)
+    {
+        switch (c.mode)
+        {
+            case ParticleSystemCurveMode.Constant: return c.constant;
+            case ParticleSystemCurveMode.TwoConstants: return c.constantMax;
+            default: return c.curveMultiplier;
         }
     }
 
@@ -51,6 +78,14 @@ public class PooledVFX : MonoBehaviour
             ps.Play(true);
         }
         foreach (TrailRenderer tr in trails) tr.Clear();
+
+        // Havuzdan tekrar çıkan sprite animasyonu her seferinde ilk kareden başlasın
+        foreach (Animator a in animators)
+        {
+            if (a.runtimeAnimatorController == null) continue;
+            a.Rebind();
+            a.Update(0f);
+        }
     }
 
     void Update()

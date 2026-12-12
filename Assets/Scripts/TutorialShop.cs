@@ -210,13 +210,16 @@ public class TutorialItemOffer : MonoBehaviour
         bubbleRoot.SetActive(true);
         float bubbleHeight = LayoutBubble();
 
-        if (item != null)
+        if (item != null && itemRenderer != null && itemRenderer.sprite != null)
         {
             item.gameObject.SetActive(true);
-            item.position = new Vector3(bubblePos.x, bubblePos.y, bubblePos.z);
-            float bubbleTop = bubbleBg != null ? bubbleBg.bounds.max.y : bubblePos.y + bubbleHeight;
-            float bottomOffset = itemRenderer.bounds.min.y - item.position.y;
-            float targetY = bubbleTop + itemGap + bobAmplitude - bottomOffset;
+
+            Sprite sp = itemRenderer.sprite;
+            float worldScaleY = item.lossyScale.y;
+            float minLocalY = sp.bounds.min.y * worldScaleY;
+
+            float bubbleTop = bubblePos.y + bubbleHeight;
+            float targetY = bubbleTop + itemGap - minLocalY;
 
             item.position = new Vector3(bubblePos.x, targetY, bubblePos.z);
             itemBasePos = item.position;

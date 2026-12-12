@@ -1,16 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
-/// <summary>
-/// Daha zeki ve zor düşman. EnemyController'a benzer yapıda ama:
-///  - Görüş (duvar arkasını görmez), arkasındakini sadece yakınsa duyar, kaybedince son görülen yere gider (Search)
-///  - Mesafe yönetimi: saldırı hazırsa yaklaşır, değilse açılır, atılma (lunge) için mesafe açar
-///  - 2 saldırı: Slash (yakın, hızlı) ve Lunge (orta mesafe atılma, oyuncunun hareketini tahmin eder)
-///  - Telegraph: saldırı öncesi renk uyarısı, ilk kısımda oyuncuyu takip eder sonra yönü kilitler
-///  - Canı %20'nin altına düşünce enrage: hızlanır, saldırı aralıkları kısalır, güdümlü ağ fırlatır
-///  - Ağa yakalanan oyuncuya daha hızlı saldırır
-/// </summary>
 public class EliteEnemyController : MonoBehaviour, IDamageable
 {
     [Header("Health")]
@@ -21,24 +13,34 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     bool isDead;
     bool isEnraged;
 
+    [Header("Weapon Settings")]
+    [SerializeField] Weapon currentWeapon;
+    [SerializeField] Transform handTransform;
+    GameObject spawnedWeapon;
+
+    [Header("Loot & Gold")]
+    [SerializeField, Range(0f, 1f)] float lootDropChance = 0.45f;
+    [SerializeField] int minGold = 100;
+    [SerializeField] int maxGold = 170;
+
     [Header("VFX (VFXManager ile oynatılır)")]
-    [SerializeField] GameObject slashVfx;          // slash vurduğu anda
-    [SerializeField] GameObject lungeVfx;          // atılma sırasında düşmanı takip eder
-    [SerializeField] GameObject netCastVfx;        // ağ fırlatılırken
-    [SerializeField] Vector2 vfxOffset = new Vector2(0.8f, 0.6f);   // düşmana göre (x yönle çarpılır)
+    [SerializeField] GameObject slashVfx;
+    [SerializeField, FormerlySerializedAs("lungeVfx")] GameObject spinVfx;
+    [SerializeField] GameObject netCastVfx;
+    [SerializeField] Vector2 vfxOffset = new Vector2(0.8f, 0.6f);
 
     [Header("Perception")]
     [SerializeField] float sightRange = 12f;
-    [SerializeField] float hearingRange = 4f;          // arkasındaki oyuncuyu bu mesafeden fark eder
-    [SerializeField] float memoryTime = 4f;            // oyuncuyu kaybettikten sonra aramaya devam süresi
+    [SerializeField] float hearingRange = 4f;
+    [SerializeField] float memoryTime = 4f;
     [SerializeField] Transform eyes;
-    [SerializeField] LayerMask sightBlockLayer;        // görüşü kesen duvarlar
+    [SerializeField] LayerMask sightBlockLayer;
 
     [Header("Movement")]
     [SerializeField] float patrolSpeed = 2f;
     [SerializeField] float chaseSpeed = 5f;
     [SerializeField] float retreatSpeed = 3.5f;
-    [SerializeField] float preferredDistance = 3.5f;   // iki saldırı da beklerken tutmaya çalıştığı mesafe
+    [SerializeField] float preferredDistance = 3.5f;
     [SerializeField] float spacingTolerance = 0.5f;
     [SerializeField] float enrageSpeedMultiplier = 1.3f;
     [SerializeField] float enrageCooldownMultiplier = 0.7f;
@@ -52,7 +54,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     [SerializeField] float obstacleRayDistance = 0.8f;
     [SerializeField] float maxObstacleHeight = 1.5f;
     [SerializeField] float edgeCheckOffset = 0.7f;
-    [SerializeField] float maxDropHeight = 1.2f;       // bundan derin uçuruma yürümez
+    [SerializeField] float maxDropHeight = 1.2f;
     [SerializeField] float jumpForce = 10f;
     [SerializeField] float jumpCooldown = 0.5f;
 
@@ -63,20 +65,19 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     [SerializeField] float slashRecovery = 0.45f;
     [SerializeField] float slashCooldown = 1.1f;
 
-    [Header("Attack 2 - Lunge (orta mesafe atılma)")]
-    [SerializeField] float lungeMinRange = 3f;
-    [SerializeField] float lungeMaxRange = 8f;
-    [SerializeField] float lungeDamage = 22f;
-    [SerializeField] float lungeTelegraph = 0.6f;
-    [SerializeField] float lungeSpeed = 18f;
-    [SerializeField] float lungeMaxDistance = 9f;
-    [SerializeField] float lungeOvershoot = 1.5f;
-    [SerializeField] float lungeHitReach = 1.1f;
-    [SerializeField] float lungeRecovery = 0.9f;
-    [SerializeField] float lungeCooldown = 4f;
+    [Header("Attack 2 - Spin (dönerek saldırı)")]
+    [SerializeField, FormerlySerializedAs("lungeMinRange")] float spinMinRange = 3f;
+    [SerializeField, FormerlySerializedAs("lungeMaxRange")] float spinMaxRange = 8f;
+    [SerializeField, FormerlySerializedAs("lungeDamage")] float spinDamage = 22f;
+    [SerializeField, FormerlySerializedAs("lungeTelegraph")] float spinTelegraph = 0.6f;
+    [SerializeField] float spinDuration = 0.9f;
+    [SerializeField] float spinSpeed = 9f;
+    [SerializeField] float spinHitRadius = 1.5f;
+    [SerializeField, FormerlySerializedAs("lungeRecovery")] float spinRecovery = 0.9f;
+    [SerializeField, FormerlySerializedAs("lungeCooldown")] float spinCooldown = 4f;
 
     [Header("Saldırı Ortak")]
-    [SerializeField] float attackHeight = 1.5f;        // dikey tolerans, farklı kattaki oyuncuya saldırmaz
+    [SerializeField] float attackHeight = 1.5f;
     [SerializeField, Range(0.3f, 1f)] float nettedWindupMultiplier = 0.6f;
 
     [Header("Enrage - Güdümlü Ağ")]
@@ -91,16 +92,17 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     [Header("Telegraph Renkleri (opsiyonel)")]
     [SerializeField] SpriteRenderer sprite;
     [SerializeField] Color slashTelegraphColor = new Color(1f, 0.85f, 0.3f);
-    [SerializeField] Color lungeTelegraphColor = new Color(1f, 0.3f, 0.3f);
+    [SerializeField, FormerlySerializedAs("lungeTelegraphColor")] Color spinTelegraphColor = new Color(1f, 0.3f, 0.3f);
     [SerializeField] Color netTelegraphColor = new Color(0.5f, 0.6f, 1f);
 
     [Header("Animator")]
     [SerializeField] Animator animator;
     [SerializeField] string velocityParam = "Velocity";
     [SerializeField] string slashTrigger = "Slash";
-    [SerializeField] string lungeTrigger = "Lunge";
+    [SerializeField] string spinTrigger = "Spin";
     [SerializeField] string netTrigger = "Throw";
-    [SerializeField] string dieTrigger = "Die";
+    [SerializeField] string damageTrigger = "Damage";
+    [SerializeField] float destroyDelay = 0.5f;
 
     public enum State { Patrol, Chase, Search, Combat, Busy }
     public State currentState;
@@ -113,6 +115,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
 
     bool facingRight = false;
     bool busy;
+    bool isSpinning;
     bool seesPlayer;
     float lastSeenTime = -999f;
     Vector2 lastKnownPos;
@@ -121,15 +124,13 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     float lookTimer;
     float nextJumpTime;
     float nextSlashTime;
-    float nextLungeTime;
+    float nextSpinTime;
     float nextNetTime;
 
     float FacingSign => facingRight ? 1f : -1f;
     float SpeedMult => isEnraged ? enrageSpeedMultiplier : 1f;
     float CooldownMult => isEnraged ? enrageCooldownMultiplier : 1f;
     bool PlayerNetted => PlayerController.Instance != null && PlayerController.Instance.IsNetted;
-
-    // ---------------- Unity ----------------
 
     void Awake()
     {
@@ -139,13 +140,14 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         if (sprite == null) sprite = GetComponentInChildren<SpriteRenderer>();
         if (sprite != null) baseColor = sprite.color;
 
-        EnemyController.allEnemies.Add(gameObject); // PlayerController.Compass bu listeyi kullanıyor
+        EnemyController.allEnemies.Add(gameObject);
     }
 
     void Start()
     {
         CachePlayer();
         ValidateAnimator();
+        EquipWeapon();
     }
 
     void OnDestroy()
@@ -191,7 +193,31 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         }
     }
 
-    // ---------------- Algı ve durum ----------------
+    void EquipWeapon()
+    {
+        if (currentWeapon == null) return;
+
+        float spinRatio = slashDamage > 0f ? spinDamage / slashDamage : 1f;
+        slashDamage = currentWeapon.attackDamage;
+        spinDamage = currentWeapon.attackDamage * spinRatio;
+        slashCooldown = currentWeapon.attackSpeed;
+
+        if (handTransform == null || currentWeapon.weaponModel == null) return;
+
+        if (spawnedWeapon != null) Destroy(spawnedWeapon);
+        Quaternion spawnRotation = currentWeapon.weaponModel.transform.rotation * Quaternion.Euler(0f, 180f, 0f);
+        spawnedWeapon = Instantiate(currentWeapon.weaponModel, handTransform.position, spawnRotation);
+        spawnedWeapon.transform.SetParent(handTransform);
+
+        MakeHeldModelInert(spawnedWeapon);
+    }
+
+    void MakeHeldModelInert(GameObject model)
+    {
+        foreach (var c in model.GetComponentsInChildren<Collectible>(true)) c.enabled = false;
+        foreach (var c in model.GetComponentsInChildren<Collider2D>(true)) c.enabled = false;
+        foreach (var body in model.GetComponentsInChildren<Rigidbody2D>(true)) body.simulated = false;
+    }
 
     void UpdatePerception()
     {
@@ -210,7 +236,6 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
 
         if (Vector2.Distance(eyePos, targetPos) > sightRange) return false;
 
-        // Arkasındaki oyuncuyu sadece yakınsa duyar (enrage'de her yönü görür)
         bool inFront = (targetPos.x - transform.position.x) * FacingSign >= 0f;
         float dist = Vector2.Distance(eyePos, targetPos);
         if (!inFront && dist > hearingRange && !isEnraged) return false;
@@ -224,15 +249,13 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
 
         if (!aware) currentState = State.Patrol;
         else if (!seesPlayer) currentState = State.Search;
-        else currentState = HorizontalDistance() <= lungeMaxRange ? State.Combat : State.Chase;
+        else currentState = HorizontalDistance() <= spinMaxRange ? State.Combat : State.Chase;
     }
 
     float HorizontalDistance()
     {
         return Mathf.Abs(player.position.x - transform.position.x);
     }
-
-    // ---------------- Davranışlar ----------------
 
     void Patrol()
     {
@@ -254,7 +277,6 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         float dir = DirToPlayer();
         FaceDirection(dir > 0f);
 
-        // Oyuncu aşağıdaysa uçurumdan inmeyi göze alır
         bool playerBelow = player.position.y < transform.position.y - 1.5f;
         MoveHorizontal(dir, chaseSpeed * SpeedMult, !playerBelow);
     }
@@ -275,7 +297,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
             lookTimer += Time.deltaTime;
             if (lookTimer >= 1f)
             {
-                Flip();           // etrafına bakınır
+                Flip();
                 lookTimer = 0f;
             }
         }
@@ -289,10 +311,9 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         float dy = Mathf.Abs(player.position.y - transform.position.y);
 
         bool slashReady = Time.time >= nextSlashTime;
-        bool lungeReady = Time.time >= nextLungeTime;
+        bool spinReady = Time.time >= nextSpinTime;
         bool sameLevel = dy <= attackHeight;
 
-        // Saldırı seçimi
         if (sameLevel)
         {
             if (slashReady && dx <= slashRange)
@@ -301,27 +322,24 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
                 return;
             }
 
-            if (lungeReady && dx >= lungeMinRange && dx <= lungeMaxRange)
+            if (spinReady && dx >= spinMinRange && dx <= spinMaxRange)
             {
-                StartCoroutine(LungeRoutine());
+                StartCoroutine(SpinRoutine());
                 return;
             }
         }
 
-        // Saldırı yoksa mesafe ayarla
         float desired;
-        if (!sameLevel) desired = 1f;                       // farklı kattaysa yaklaşıp altına/üstüne girer
-        else if (slashReady) desired = slashRange * 0.85f;  // slash hazırsa yaklaş
-        else if (lungeReady) desired = lungeMinRange + 0.5f; // lunge için mesafe aç
-        else desired = preferredDistance;                   // ikisi de beklemede, güvenli mesafe
+        if (!sameLevel) desired = 1f;
+        else if (slashReady) desired = slashRange * 0.85f;
+        else if (spinReady) desired = spinMinRange + 0.5f;
+        else desired = preferredDistance;
 
         float toPlayer = DirToPlayer();
         if (dx > desired + spacingTolerance) MoveHorizontal(toPlayer, chaseSpeed * SpeedMult, true);
         else if (dx < desired - spacingTolerance) MoveHorizontal(-toPlayer, retreatSpeed * SpeedMult, true);
         else Stop();
     }
-
-    // ---------------- Saldırı 1: Slash ----------------
 
     IEnumerator SlashRoutine()
     {
@@ -332,8 +350,8 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         SetTint(slashTelegraphColor);
 
         float windup = Windup(slashWindup);
-        yield return Wait(windup * 0.6f, true);    // ilk kısımda oyuncuyu takip eder
-        yield return Wait(windup * 0.4f, false);   // sonra yönü kilitlenir, arkasına geçerek kaçılabilir
+        yield return Wait(windup * 0.6f, true);
+        yield return Wait(windup * 0.4f, false);
         ResetTint();
 
         VFXManager.Play(slashVfx, VfxPoint(), FacingSign);
@@ -346,61 +364,47 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         busy = false;
     }
 
-    // ---------------- Saldırı 2: Lunge ----------------
-
-    IEnumerator LungeRoutine()
+    IEnumerator SpinRoutine()
     {
         busy = true;
         Stop();
         FacePlayer();
-        Trigger(lungeTrigger);
-        SetTint(lungeTelegraphColor);
+        SetTint(spinTelegraphColor);
 
-        float telegraph = Windup(lungeTelegraph);
+        float telegraph = Windup(spinTelegraph);
         yield return Wait(telegraph * 0.7f, true);
-
-        // Hedefi kilitle: oyuncunun hızına göre varış noktasını tahmin eder
-        float velX = playerRb != null ? playerRb.linearVelocity.x : 0f;
-        float travelTime = HorizontalDistance() / lungeSpeed;
-        float targetX = player.position.x + velX * travelTime;
-
-        float dir = Mathf.Sign(targetX - transform.position.x);
-        if (dir == 0f) dir = FacingSign;
-        FaceDirection(dir > 0f);
-
         yield return Wait(telegraph * 0.3f, false);
         ResetTint();
 
-        // Atılma sırasında düşmanı takip eden efekt (parent verildiği için yön ölçekten gelir)
-        VFXManager.Play(lungeVfx, VfxPoint(), 0f, transform, lungeMaxDistance / lungeSpeed + 0.3f);
+        isSpinning = true;
+        Trigger(spinTrigger);
+        VFXManager.Play(spinVfx, transform.position + Vector3.up * vfxOffset.y, 0f, transform, spinDuration + 0.3f);
 
-        // Atılma
-        float maxDist = Mathf.Min(lungeMaxDistance, Mathf.Abs(targetX - transform.position.x) + lungeOvershoot);
-        float travelled = 0f;
+        float dir = FacingSign;
+        float elapsed = 0f;
         bool hit = false;
 
-        while (travelled < maxDist)
+        while (elapsed < spinDuration)
         {
-            if (IsLedgeAhead(dir) || IsWallAhead(dir)) break;
+            bool blocked = IsLedgeAhead(dir) || IsWallAhead(dir);
+            rb.linearVelocity = new Vector2(blocked ? 0f : dir * spinSpeed, rb.linearVelocity.y);
 
-            rb.linearVelocity = new Vector2(dir * lungeSpeed, rb.linearVelocity.y);
-            travelled += lungeSpeed * Time.deltaTime;
-
-            if (!hit && PlayerInFront(lungeHitReach, attackHeight))
+            if (!hit && PlayerAround(spinHitRadius, attackHeight))
             {
-                DamagePlayer(lungeDamage);
+                DamagePlayer(spinDamage);
                 hit = true;
             }
+
+            elapsed += Time.deltaTime;
             yield return null;
         }
 
+        isSpinning = false;
         Stop();
-        nextLungeTime = Time.time + lungeCooldown * CooldownMult;
-        yield return Wait(lungeRecovery, false);   // atılma sonrası savunmasız kalır
+        nextSpinTime = Time.time + spinCooldown * CooldownMult;
+        yield return Wait(spinRecovery, false);
         busy = false;
     }
-
-    // ---------------- Enrage: Güdümlü ağ ----------------
 
     bool TryStartNet()
     {
@@ -442,20 +446,18 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     void EnterEnrage()
     {
         isEnraged = true;
-        nextNetTime = Time.time + 0.4f;   // faza girer girmez ilk ağı atar
+        nextNetTime = Time.time + 0.4f;
 
         VFXManager.Play(enrageVfx, transform.position, 0f, transform);
     }
-
-    // ---------------- Hasar ----------------
 
     public void TakeDamage(float attackDamage)
     {
         if (isDead) return;
 
         hp -= attackDamage;
+        if (!isSpinning || hp <= 0f) Trigger(damageTrigger);
 
-        // Vurulunca oyuncunun yerini bilir
         if (player != null)
         {
             lastSeenTime = Time.time;
@@ -489,10 +491,9 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         }
 
         SetVelocityAnim(0f);
-        Trigger(dieTrigger);
 
         DropLoot();
-        Destroy(gameObject, 2f);
+        Destroy(gameObject, destroyDelay);
     }
 
     void DamagePlayer(float amount)
@@ -501,7 +502,6 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
             PlayerController.Instance.TakeDamage(amount);
     }
 
-    // Efektin çıkacağı nokta: düşmanın önü (offset.x baktığı yönle çarpılır)
     Vector3 VfxPoint()
     {
         return transform.position + new Vector3(vfxOffset.x * FacingSign, vfxOffset.y, 0f);
@@ -514,7 +514,13 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         return dx >= -0.3f && dx <= reach && dy <= height;
     }
 
-    // Ağdaki oyuncuya ve enrage'de daha hızlı saldırır
+    bool PlayerAround(float radius, float height)
+    {
+        float dx = Mathf.Abs(player.position.x - transform.position.x);
+        float dy = Mathf.Abs(player.position.y - transform.position.y);
+        return dx <= radius && dy <= height;
+    }
+
     float Windup(float baseTime)
     {
         float t = baseTime;
@@ -522,8 +528,6 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         if (PlayerNetted) t *= nettedWindupMultiplier;
         return t;
     }
-
-    // ---------------- Hareket yardımcıları ----------------
 
     void MoveHorizontal(float dir, float speed, bool avoidLedges)
     {
@@ -573,7 +577,6 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         bool lowBlocked = Physics2D.Raycast(low, forward, obstacleRayDistance, obstacleLayer).collider != null;
         bool highBlocked = Physics2D.Raycast(high, forward, obstacleRayDistance, obstacleLayer).collider != null;
 
-        // Alçak engelse zıplar, yüksek duvarsa zıplamaz
         if (lowBlocked && !highBlocked)
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
@@ -618,8 +621,6 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         }
     }
 
-    // ---------------- Animator / görsel ----------------
-
     void ValidateAnimator()
     {
         if (animator == null || animator.runtimeAnimatorController == null) return;
@@ -648,41 +649,11 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         if (sprite != null) sprite.color = baseColor;
     }
 
-    // ---------------- Loot ----------------
-
     void DropLoot()
     {
-        GameObject[] loot = Resources.LoadAll<GameObject>("Loot");
-        if (loot.Length == 0) return;
-
-        Dictionary<GameObject, float> lootPool = new Dictionary<GameObject, float>();
-        float totalWeight = 0f;
-
-        foreach (GameObject lootPrefab in loot)
-        {
-            Collectible collect = lootPrefab.GetComponent<Collectible>();
-            if (collect != null && collect.weaponData != null)
-            {
-                float weight = collect.weaponData.dropWeight;
-                lootPool.Add(lootPrefab, weight);
-                totalWeight += weight;
-            }
-        }
-        if (totalWeight <= 0f) return;
-
-        float randomValue = Random.Range(0f, totalWeight);
-        foreach (var item in lootPool)
-        {
-            if (randomValue < item.Value)
-            {
-                Instantiate(item.Key, transform.position, Quaternion.identity);
-                return;
-            }
-            randomValue -= item.Value;
-        }
+        LootDropSystem.AwardGold(minGold, maxGold, 1f);
+        LootDropSystem.TryDropLoot(transform.position, lootDropChance, false);
     }
-
-    // ---------------- Gizmos ----------------
 
     void OnDrawGizmosSelected()
     {
@@ -696,8 +667,8 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         Gizmos.DrawWireSphere(transform.position, slashRange);
 
         Gizmos.color = new Color(1f, 0.5f, 0f);
-        Gizmos.DrawWireSphere(transform.position, lungeMinRange);
-        Gizmos.DrawWireSphere(transform.position, lungeMaxRange);
+        Gizmos.DrawWireSphere(transform.position, spinMinRange);
+        Gizmos.DrawWireSphere(transform.position, spinMaxRange);
 
         Gizmos.color = Color.magenta;
         Gizmos.DrawWireSphere(transform.position, netRange);

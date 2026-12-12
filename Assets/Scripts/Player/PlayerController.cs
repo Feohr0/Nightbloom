@@ -5,10 +5,11 @@ using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(CapsuleCollider2D))]
-public class PlayerController : MonoBehaviour
+public class PlayerController : MonoBehaviour, IDamageable
 {
     public Animator anim;
     public float playerHp = 100;
+    public int gold = 0;
 
     [Header("Koşu")]
     public float speed = 5f;
@@ -97,6 +98,7 @@ public class PlayerController : MonoBehaviour
     Vector2 groundNormal = Vector2.up;
     bool onSlope;
     readonly List<Collider2D> ignoredColliders = new List<Collider2D>();
+    Rope currentRope;
     float groundIgnoreTimer;   // zıpladıktan hemen sonra zemin/eğim mantığını kısa süre devre dışı bırakır
     InputAction climbAction;
     Vector2 moveInput;
@@ -104,6 +106,14 @@ public class PlayerController : MonoBehaviour
     Vector2 colliderCenter;
 
     public static PlayerController Instance { get; private set; }
+
+    public int Gold => gold;
+
+    public void AddGold(int amount)
+    {
+        if (amount <= 0) return;
+        gold += amount;
+    }
 
     // Skill sistemi için
     public bool FacingRight => facingRight;
@@ -113,7 +123,6 @@ public class PlayerController : MonoBehaviour
     // Düşmanlar için
     public bool IsNetted => netTimer > 0f;
 
-    /// <summary>Oyuncuyu duration saniye boyunca sabitler (ağ). Zıplama tuşuna basarak kısaltılabilir.</summary>
     public void ApplyNet(float duration)
     {
         netTimer = Mathf.Max(netTimer, duration);
@@ -123,7 +132,6 @@ public class PlayerController : MonoBehaviour
         if (isClimbing) StopClimb();
     }
 
-    /// <summary>Oyuncuyu anında verilen noktaya ışınlar (hız ve aktif eylemler sıfırlanır).</summary>
     public void TeleportTo(Vector3 position)
     {
         transform.position = position;
@@ -132,19 +140,16 @@ public class PlayerController : MonoBehaviour
         CancelActions();
     }
 
-    // ---- Boss / düşman kontrolü ----
-    bool InputBlocked => stunTimer > 0f || launchTimer > 0f || externalControl;
+    bool InputBlocked => stunTimer > 0f || launchTimer > 0f || externalControl || currentRope != null;
     public bool IsStunned => stunTimer > 0f;
     public bool IsExternallyControlled => externalControl;
 
-    /// <summary>Oyuncuyu duration saniye boyunca hareketsiz bırakır (hareket, zıplama, roll, saldırı, skill kapalı).</summary>
     public void ApplyStun(float duration)
     {
         stunTimer = Mathf.Max(stunTimer, duration);
         CancelActions();
     }
 
-    /// <summary>true iken oyuncunun hareketi tamamen dışarıdan (boss) yönetilir. Bitince false yap.</summary>
     public void SetExternalControl(bool on)
     {
         externalControl = on;
@@ -156,7 +161,6 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    /// <summary>Oyuncuyu verilen hızla fırlatır, lockDuration boyunca kontrol edemez.</summary>
     public void Launch(Vector2 velocity, float lockDuration)
     {
         CancelActions();
@@ -165,17 +169,39 @@ public class PlayerController : MonoBehaviour
         rb.linearVelocity = velocity;
     }
 
+    public bool IsOnRope => currentRope != null;
+    public bool IsGrounded => isGrounded;
+    public Vector2 InputAxis => new Vector2(moveInput.x, verticalInput);
+
+    public void AttachRope(Rope rope)
+    {
+        CancelActions();
+        currentRope = rope;
+        rb.linearVelocity = Vector2.zero;
+        rb.gravityScale = 0f;
+    }
+
+    public void DetachRope()
+    {
+        currentRope = null;
+    }
+
+    public void SetFacing(bool right)
+    {
+        if (right != facingRight) Flip();
+    }
+
     void CancelActions()
     {
         jumpPending = false;
         bufferCounter = 0f;
+        if (currentRope != null) currentRope.ForceRelease();
         if (isClimbing) StopClimb();
     }
 
     public void TakeDamage(float amount)
     {
         playerHp = Mathf.Max(0f, playerHp - amount);
-        // Ölüm mantığı (playerHp <= 0) henüz yok, buraya eklenebilir
     }
 
     private void Awake()
@@ -218,7 +244,6 @@ public class PlayerController : MonoBehaviour
 
     private void OnEnable()
     {
-        // Awake'te Destroy edilen kopya için controls null olur
         if (controls == null) return;
 
         controls.Enable();
@@ -242,7 +267,7 @@ public class PlayerController : MonoBehaviour
         controls.Player.Collect.canceled -= Collect;
         controls.Player.Inventory.performed -= ToggleInventory;
         controls.Player.Attack.performed -= Attack;
-        controls.Player.Compass.performed -= OnCompass; // lambda ile abone olunca çıkılamaz, bu yüzden metod
+        controls.Player.Compass.performed -= OnCompass;
     }
 
     private void Update()
@@ -266,10 +291,16 @@ public class PlayerController : MonoBehaviour
         if (stunTimer > 0f) stunTimer -= Time.fixedDeltaTime;
         if (launchTimer > 0f) launchTimer -= Time.fixedDeltaTime;
 
-        // Boss kavraması/çekmesi sırasında hız dışarıdan verilir, hareket kodu çalışmaz
         if (externalControl)
         {
             rb.gravityScale = 0f;
+            return;
+        }
+
+        if (currentRope != null)
+        {
+            rb.gravityScale = 0f;
+            UpdateAnimator();
             return;
         }
 
@@ -286,7 +317,6 @@ public class PlayerController : MonoBehaviour
         if (isRolling)
             return;
 
-        // Fırlatılırken (Launch) süre boyunca yerçekimi dışında kontrol yok
         if (launchTimer > 0f)
         {
             UpdateAnimator();
@@ -304,14 +334,11 @@ public class PlayerController : MonoBehaviour
 
     void Move()
     {
-        // Ağdayken yatay input yok sayılır, karakter yavaşlayıp durur
         bool netted = netTimer > 0f || stunTimer > 0f;
         float input = (netted || Mathf.Abs(moveInput.x) < inputDeadzone) ? 0f : Mathf.Sign(moveInput.x);
-        // Analog stick istersen: input = moveInput.x (deadzone sonrası)
 
         Vector2 v = rb.linearVelocity;
 
-        // Eğimde hareket zemin yüzeyi boyunca yapılır (yoksa eğimi tırmanamaz ya da kayar)
         bool slopeMove = onSlope && isGrounded && groundIgnoreTimer <= 0f;
         Vector2 tangent = slopeMove ? new Vector2(groundNormal.y, -groundNormal.x) : Vector2.right;
         float currentSpeed = slopeMove ? Vector2.Dot(v, tangent) : v.x;
@@ -327,7 +354,6 @@ public class PlayerController : MonoBehaviour
         if (isGrounded) rate = hasInput ? groundAccel : groundDecel;
         else rate = hasInput ? airAccel : airDecel;
 
-        // Ters yöne basınca daha sert dön
         if (hasInput && Mathf.Abs(currentSpeed) > 0.1f && Mathf.Sign(currentSpeed) != input)
             rate *= turnMultiplier;
 
@@ -337,7 +363,6 @@ public class PlayerController : MonoBehaviour
         {
             rb.linearVelocity = tangent * newSpeed;
 
-            // Durunca eğimde kaymasın: yerçekimini kapat
             if (!hasInput && Mathf.Abs(newSpeed) < 0.05f)
                 rb.gravityScale = 0f;
         }
@@ -353,10 +378,15 @@ public class PlayerController : MonoBehaviour
 
     void Jump(InputAction.CallbackContext ctx)
     {
-        if (Time.timeScale == 0f) return; // envanter açıkken zıplama kuyruğa girmesin
-        if (InputBlocked) return; // stun, fırlatılma ve dış kontrol sırasında zıplanamaz
+        if (Time.timeScale == 0f) return;
+        if (currentRope != null)
+        {
+            currentRope.JumpOff();
+            return;
+        }
 
-        // Ağdayken zıplama tuşu zıplatmaz, ağdan kurtulmayı hızlandırır
+        if (InputBlocked) return;
+
         if (netTimer > 0f)
         {
             netTimer -= netStruggleReduction;
@@ -368,7 +398,6 @@ public class PlayerController : MonoBehaviour
 
     void TryJump()
     {
-        // Bekleme süresi dolunca gerçek zıplamayı uygula
         if (jumpPending)
         {
             jumpDelayTimer -= Time.fixedDeltaTime;
@@ -379,13 +408,12 @@ public class PlayerController : MonoBehaviour
 
                 Vector2 v = rb.linearVelocity;
                 v.y = jumpVelocity;
-                groundIgnoreTimer = 0.15f; // zıplama anında eğim mantığı hızı ezmesin
+                groundIgnoreTimer = 0.15f;
                 rb.linearVelocity = v;
             }
             return;
         }
 
-        // Zıplama başlatılır: animasyon hemen oynar, fiziksel zıplama jumpDelay sonra olur
         if (bufferCounter > 0f && coyoteCounter > 0f)
         {
             jumpPending = true;
@@ -402,7 +430,7 @@ public class PlayerController : MonoBehaviour
         float g;
 
         if (v.y < 0f) g = fallGravity;
-        else if (v.y > 0f && !jumpHeld && !isRolling && !isGrounded) g = jumpCutGravity; // yerdeyken (eğim çıkarken) uygulanmaz
+        else if (v.y > 0f && !jumpHeld && !isRolling && !isGrounded) g = jumpCutGravity;
         else g = riseGravity;
 
         if (!isGrounded && Mathf.Abs(v.y) < apexThreshold)
@@ -420,10 +448,6 @@ public class PlayerController : MonoBehaviour
     void UpdateAnimator()
     {
         anim.SetFloat("Velocity", Mathf.Abs(rb.linearVelocity.x));
-        // Animator'a "Grounded" (bool) ve "VelocityY" (float) parametrelerini eklersen
-        // havada yükselme/düşme animasyonlarını bunlarla ayırabilirsin:
-        // anim.SetBool("Grounded", isGrounded);
-        // anim.SetFloat("VelocityY", rb.linearVelocity.y);
     }
 
     public void Attack(InputAction.CallbackContext context)
@@ -453,7 +477,7 @@ public class PlayerController : MonoBehaviour
     IEnumerator PerformRoll()
     {
         isRolling = true;
-        jumpPending = false; // bekleyen zıplama varsa iptal et
+        jumpPending = false;
         anim.SetBool("Rolling", true);
 
         if (col != null) col.enabled = false;
@@ -469,13 +493,11 @@ public class PlayerController : MonoBehaviour
         float dir = facingRight ? 1f : -1f;
         float t = 0f;
 
-        // Sabit hız yerine süre boyunca yavaşlayan hız: roll daha doğal hissettirir
         while (t < rollDuration && !InputBlocked)
         {
             float s = distance * rollSpeedCurve.Evaluate(t / rollDuration);
             if (onSlope)
             {
-                // Eğimde roll yüzey boyunca ilerler
                 Vector2 slopeTangent = new Vector2(groundNormal.y, -groundNormal.x);
                 rb.linearVelocity = slopeTangent * (dir * s);
             }
@@ -493,10 +515,8 @@ public class PlayerController : MonoBehaviour
         if (col != null) col.enabled = true;
 
         anim.SetBool("Rolling", false);
-        isRolling = false; // Move() devralır ve hızı yumuşakça azaltır
+        isRolling = false;
     }
-
-    // ---------------- Tırmanma ----------------
 
     void OnTriggerEnter2D(Collider2D other)
     {
@@ -527,7 +547,6 @@ public class PlayerController : MonoBehaviour
             {
                 if (c.topExitPoint != null)
                 {
-                    // Tepedeki platformun üstüne yerleştir, orada durabilir
                     transform.position = c.topExitPoint.position;
                     rb.position = c.topExitPoint.position;
                     rb.linearVelocity = Vector2.zero;
@@ -536,7 +555,7 @@ public class PlayerController : MonoBehaviour
                 {
                     rb.linearVelocity = new Vector2(0f, topExitBoost);
                 }
-            } // tepeye küçük bir sıçrayışla çık
+            }
         }
     }
 
@@ -561,8 +580,6 @@ public class PlayerController : MonoBehaviour
         rb.gravityScale = 0f;
         rb.linearVelocity = Vector2.zero;
 
-        // Climable'daki sağ/sol seçeneğine göre dön
-        // Direk gibi solid collider'ların içinden geçerek tırmanabilmek için çarpışmayı geçici kapat
         if (currentClimable.ignoreWhileClimbing != null)
         {
             foreach (Collider2D c in currentClimable.ignoreWhileClimbing)
@@ -588,7 +605,6 @@ public class PlayerController : MonoBehaviour
     {
         rb.gravityScale = 0f;
 
-        // Zıplama tuşuyla duvardan uzağa zıplayarak bırak
         if (bufferCounter > 0f)
         {
             bufferCounter = 0f;
@@ -599,7 +615,6 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
-        // Yerdeyken aşağı basınca bırak
         if (isGrounded && verticalInput < -inputDeadzone)
         {
             StopClimb();
@@ -619,7 +634,6 @@ public class PlayerController : MonoBehaviour
         isClimbing = false;
         anim.SetBool("Climbing", false);
         anim.SetFloat("ClimbSpeed", 0f);
-        // Yerçekimi bir sonraki FixedUpdate'te ApplyGravity ile geri gelir
     }
 
     void RestoreIgnoredCollisions()
@@ -633,7 +647,6 @@ public class PlayerController : MonoBehaviour
                 continue;
             }
 
-            // Hâlâ collider'ın içindeysek çarpışmayı açma, yoksa dışarı fırlatır ya da içinden düşer
             if (normalcollider.Distance(c).isOverlapped) continue;
 
             Physics2D.IgnoreCollision(normalcollider, c, false);
@@ -657,13 +670,11 @@ public class PlayerController : MonoBehaviour
 
     void GroundChecker()
     {
-        // col null olsa bile çalışsın ve roll sırasında bile güncel kalsın diye ana collider kullanılıyor.
         Bounds b = normalcollider.bounds;
-        Vector2 size = new Vector2(b.size.x * 0.9f, b.size.y); // duvara yaslanınca "zemin" sayılmasın
+        Vector2 size = new Vector2(b.size.x * 0.9f, b.size.y);
         RaycastHit2D hit = Physics2D.BoxCast(b.center, size, 0f, Vector2.down, 0.1f, ground);
         isGrounded = hit.collider != null;
 
-        // Zemin normali: ayakların altından aşağı ışın atarak eğimi ölç
         groundNormal = Vector2.up;
         onSlope = false;
 
@@ -713,14 +724,13 @@ public class PlayerController : MonoBehaviour
 
     void Compass()
     {
-        // Item kullanılınca bir sonraki temalı adaya ışınlanır
         if (IslandManager.Instance != null)
         {
             IslandManager.Instance.TravelToNext();
         }
         else if (EnemyController.allEnemies == null)
         {
-            compass.SpawnIsland();   // eski davranış
+            compass.SpawnIsland();
         }
     }
 }

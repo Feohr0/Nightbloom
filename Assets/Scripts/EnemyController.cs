@@ -1,9 +1,8 @@
-using NUnit.Framework.Internal;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 
-public class EnemyController : MonoBehaviour,IDamageable
+public class EnemyController : MonoBehaviour, IDamageable
 {
     [Header("Jump & Obstacle Settings")]
     [SerializeField] private float jumpForce = 10f;
@@ -21,11 +20,17 @@ public class EnemyController : MonoBehaviour,IDamageable
     Rigidbody2D rb;
     bool isDead = false;
     MeshFilter filter;
+
     [Header("Weapon Settings")]
     [SerializeField] private Weapon currentWeapon;
     [SerializeField] private Transform handTransform;
     private GameObject spawnedWeapon;
     private float weaponDamage;
+
+    [Header("Loot & Gold")]
+    [SerializeField, Range(0f, 1f)] private float lootDropChance = 0.25f;
+    [SerializeField] private int minGold = 100;
+    [SerializeField] private int maxGold = 170;
 
     [Header("State Stats")]
     [SerializeField] float range;
@@ -50,7 +55,10 @@ public class EnemyController : MonoBehaviour,IDamageable
     [SerializeField] private string velocityParam = "Velocity";
     [Tooltip("Animator'daki Trigger parametresinin adı, birebir aynı olmalı")]
     [SerializeField] private string attackTrigger = "Attack";
+    [SerializeField] private string damageTrigger = "Damage";
+    [SerializeField] private float destroyDelay = 0.5f;
     private bool hasVelocityParam;
+    private bool hasDamageParam;
     private bool hasAttackParam;
 
     [Header("Patrol")]
@@ -88,11 +96,12 @@ public class EnemyController : MonoBehaviour,IDamageable
 
     void CheckForObstacles(out bool lowObstacle, out bool highObstacle)
     {
-        Vector2 forward =facingRight ? Vector2.right : Vector2.left;
-        Vector2 origin =obstacleCheck != null ? (Vector2)obstacleCheck.transform.position : (Vector2)transform.position;
+        Vector2 forward = facingRight ? Vector2.right : Vector2.left;
+        Vector2 origin = obstacleCheck != null ? (Vector2)obstacleCheck.transform.position : (Vector2)transform.position;
         lowObstacle = Physics2D.Raycast(origin, forward, obstacleRayDistance, obstacleLayer).collider != null;
         highObstacle = Physics2D.Raycast(origin + Vector2.up * maxObstacleHeight, forward, obstacleRayDistance, obstacleLayer).collider != null;
     }
+
     private void EquipWeapon()
     {
         if (currentWeapon != null)
@@ -113,6 +122,7 @@ public class EnemyController : MonoBehaviour,IDamageable
         }
         CalculateRange(spawnedWeapon);
     }
+
     private void Jump()
     {
         if (!isGrounded || Time.time < nextJumpTime) return;
@@ -120,9 +130,11 @@ public class EnemyController : MonoBehaviour,IDamageable
         rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
         nextJumpTime = Time.time + jumpCooldown;
     }
+
     private void MakeHeldModelInert(GameObject model)
     {
         foreach (var c in model.GetComponentsInChildren<Collectible>(true)) c.enabled = false;
+        foreach (var c in model.GetComponentsInChildren<Collider2D>(true)) c.enabled = false;
         foreach (var body in model.GetComponentsInChildren<Rigidbody2D>(true)) body.simulated = false;
     }
 
@@ -137,6 +149,7 @@ public class EnemyController : MonoBehaviour,IDamageable
             found.Append($"'{p.name}' ({p.type})  ");
             if (p.name == velocityParam && p.type == AnimatorControllerParameterType.Float) hasVelocityParam = true;
             if (p.name == attackTrigger && p.type == AnimatorControllerParameterType.Trigger) hasAttackParam = true;
+            if (p.name == damageTrigger && p.type == AnimatorControllerParameterType.Trigger) hasDamageParam = true;
         }
     }
 
@@ -180,7 +193,7 @@ public class EnemyController : MonoBehaviour,IDamageable
         if (isDead) return;
 
         enemyHp -= attackDamage;
-        Debug.Log("Take Damage is called");
+        if (animator != null && hasDamageParam) animator.SetTrigger(damageTrigger);
         if (enemyHp <= 0)
         {
             Die();
@@ -201,7 +214,7 @@ public class EnemyController : MonoBehaviour,IDamageable
         SetVelocityAnim(0f);
 
         DropLoot();
-        Destroy(gameObject, 2f);
+        Destroy(gameObject, destroyDelay);
     }
 
     private void Patrol()
@@ -231,23 +244,19 @@ public class EnemyController : MonoBehaviour,IDamageable
         rb.linearVelocity = new Vector2(direction * chaseSpeed, rb.linearVelocity.y);
         SetVelocityAnim(Mathf.Abs(rb.linearVelocity.x));
     }
+
     public void CalculateRange(GameObject equippedWeapon)
     {
-        // Alt objelerde olma ihtimaline karşı GetComponentInChildren kullanıldı
-        filter = spawnedWeapon.GetComponent<MeshFilter>();
+        filter = equippedWeapon != null ? equippedWeapon.GetComponentInChildren<MeshFilter>() : null;
         if (filter != null && filter.sharedMesh != null)
         {
             Vector3 boundsSize = filter.sharedMesh.bounds.size;
             float rawLength = Mathf.Max(boundsSize.x, boundsSize.y, boundsSize.z);
             float maxScale = Mathf.Max(filter.transform.lossyScale.x, filter.transform.lossyScale.y, filter.transform.lossyScale.z);
             attackRange = rawLength * maxScale;
-            Debug.Log("Yeni Otomatik Menzil Hesaplandı: " + attackRange);
-        }
-        else
-        {
-            Debug.LogWarning("Silah üzerinde MeshFilter bulunamadı! Varsayılan attackRange kullanılıyor: " + attackRange);
         }
     }
+
     void Attack()
     {
         float dir = player.transform.position.x - gameObject.transform.position.x;
@@ -255,7 +264,7 @@ public class EnemyController : MonoBehaviour,IDamageable
         SetVelocityAnim(0f);
         FacePlayer();
 
-        if (Time.time >= nextAt && dir < attackRange )
+        if (Time.time >= nextAt && dir < attackRange)
         {
             nextAt = Time.time + aCd;
             if (animator != null && hasAttackParam)
@@ -264,6 +273,7 @@ public class EnemyController : MonoBehaviour,IDamageable
             }
         }
     }
+
     public void DealDamageToPlayer()
     {
         if (player != null && !isDead)
@@ -273,8 +283,6 @@ public class EnemyController : MonoBehaviour,IDamageable
             {
                 if (player.TryGetComponent(out PlayerCombat pCombat))
                 {
-
-                    Debug.Log("Damage dealt " + weaponDamage);
                 }
             }
         }
@@ -328,37 +336,7 @@ public class EnemyController : MonoBehaviour,IDamageable
 
     void DropLoot()
     {
-        GameObject[] loot = Resources.LoadAll<GameObject>("Loot");
-        if (loot.Length == 0) return;
-
-        Dictionary<GameObject, float> lootPool = new Dictionary<GameObject, float>();
-        float totalweight = 0f;
-
-        foreach (GameObject lootprefab in loot)
-        {
-            Collectible collect = lootprefab.GetComponent<Collectible>();
-            if (collect != null && collect.weaponData != null)
-            {
-                float weight = collect.weaponData.dropWeight;
-                lootPool.Add(lootprefab, weight);
-                totalweight += weight;
-            }
-            else
-            {
-                Debug.LogWarning(lootprefab.name + " Weapon Data is Null");
-            }
-        }
-        if (totalweight <= 0) return;
-
-        float randomValue = UnityEngine.Random.Range(0, totalweight);
-        foreach (KeyValuePair<GameObject, float> item in lootPool)
-        {
-            if (randomValue < item.Value)
-            {
-                Instantiate(item.Key, transform.position, Quaternion.identity);
-                return;
-            }
-            randomValue -= item.Value;
-        }
+        LootDropSystem.AwardGold(minGold, maxGold, 1f);
+        LootDropSystem.TryDropLoot(transform.position, lootDropChance, false);
     }
 }

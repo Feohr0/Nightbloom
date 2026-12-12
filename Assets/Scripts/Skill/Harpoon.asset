@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0447ff9e26ee324b89be26f3bc5e05c, type: 3}
+  m_Name: Harpoon
+  m_EditorClassIdentifier: Assembly-CSharp::HarpoonSkill
+  skillName: Harpoon
+  skillIcon: {fileID: 0}
+  unluckCost: 1
+  coolDown: 15
+  skillVFX: {fileID: 0}
+  skillSFX: {fileID: 0}
+  animTrigger: Harpoon
+  skillType: 1
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 64
+  spawnOffset: {x: 0.6, y: 0.2}
+  range: 8
+  damage: 15
+  pullSpeed: 25
+  stopDistance: 1.2
+  maxPullTime: 1
+  ropePrefab: {fileID: 0}
+  missRopeTime: 0.15
