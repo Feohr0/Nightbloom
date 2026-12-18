@@ -101,7 +101,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0.1614151, y: 2.2252257}
+  m_Offset: {x: 0.1614151, y: 3.3175852}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -111,7 +111,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.9684906, y: 4.481959}
+  m_Size: {x: 1.9684906, y: 6.666678}
   m_EdgeRadius: 0
 --- !u!50 &7085530679650090084
 Rigidbody2D:
@@ -212,6 +212,7 @@ MonoBehaviour:
   nettedWindupMultiplier: 0.6
   attackTempo: 1.6
   moveTempo: 1.25
+  netThrowEnabled: 1
   netPrefab: {fileID: 8395292196673309246, guid: 095d9a61b1e93cc43a0267dc69c02b0c, type: 3}
   netOnlyWhenEnraged: 1
   netSpawn: {fileID: 3052984096945019893}

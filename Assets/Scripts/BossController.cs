@@ -23,7 +23,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
     public enum BossAttack { Hook = 0, Punch = 1, Grab = 2, Kick = 3 }
     const int AttackCount = 4;
 
-    public enum StretchAxis { Auto, X, Y, Z }
+    public enum ModelAxis { Auto, X, Y, Z }
 
     [Serializable]
     public class AttackData
@@ -115,24 +115,30 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
     [SerializeField] TransitionRow[] matrix;
     [SerializeField] AttackData[] attacks;
 
-    [Header("Hook (fırlatılan model + uzayan zincir + çekme + stun)")]
-    [Tooltip("TEK model: prefab atarsan bossun eline kopyalanır, sahnede ele yerleştirdiğin objeyi atarsan o kullanılır. Boss elinde taşır, saldırıda fırlatır.")]
+    [Header("Hook (elde taşınan kanca + çekme + stun)")]
+    [Tooltip("SADECE KANCA modeli (zincirsiz). Prefab atarsan bossun eline kopyalanır, sahnede ele yerleştirdiğin objeyi atarsan o kullanılır. Boss elinde taşır, saldırıda fırlatır.")]
     [SerializeField] GameObject hookModel;
-    [Tooltip("Bossun eli: hook burada durur, zincir buradan çıkar.")]
+    [Tooltip("Bossun eli: kanca burada durur, zincir buradan çıkar.")]
     [SerializeField] Transform hookOrigin;
-    [Tooltip("AÇIK: model iki ucu kanca, ortası zincir olan TEK 3D mesh'tir. Kancalar sabit kalır, ortadaki zincir bölgesi el ile hedef arasına gerdirilir (ayrı zincir gerekmez). Modelin import ayarında Read/Write açık olmalı.")]
-    [SerializeField] bool stretchModel = true;
-    [Tooltip("Modelin uzun ekseni. Auto: en uzun eksen otomatik bulunur.")]
-    [SerializeField] StretchAxis stretchAxis = StretchAxis.Auto;
-    [Tooltip("Oyuncuya giden kanca, uzun eksenin üst (maksimum) ucu mu? Kapalıysa alt (minimum) uçtur; diğer uç elde kalır.")]
-    [SerializeField] bool modelTipIsTop = true;
-    [Tooltip("Alt (minimum) uçtaki kancanın, toplam uzunluğa oranı. Bu kısım gerilmez.")]
-    [SerializeField, Range(0f, 0.45f)] float capFractionMin = 0.18f;
-    [Tooltip("Üst (maksimum) uçtaki kancanın, toplam uzunluğa oranı. Bu kısım gerilmez.")]
-    [SerializeField, Range(0f, 0.45f)] float capFractionMax = 0.18f;
-    [Tooltip("Sadece Stretch Model kapalıyken: modelin ucunu fırlatma yönüne (+X) çevirmek için ek dönüş (örn. Z=90 / -90).")]
+    [Tooltip("Kancanın ucunu fırlatma yönüne (+X) çevirmek için ek dönüş (örn. Z=90 / -90).")]
     [SerializeField] Vector3 hookEulerOffset = Vector3.zero;
-    [Tooltip("Sadece Stretch Model kapalıyken: ayrı zincir için LineRenderer (Use World Space açık, Texture Mode = Tile).")]
+    [Tooltip("Kancanın dibi (zincirin bağlandığı nokta), kancanın merkezinden kaç birim geride. Zincir bu noktadan başlayıp ele doğru dizilir. Pivot ortadaysa kanca uzunluğunun yarısı kadar ver.")]
+    [SerializeField] float hookBaseOffset = 0.3f;
+
+    [Header("Zincir (ayrı model, mesafeye göre art arda eklenir)")]
+    [Tooltip("TEK halkalık zincir modeli (dikey durabilir). Mesafeye göre kancanın dibinden ele doğru kopyalanıp art arda dizilir ve fırlatma yönüne yatırılır. Prefab ya da sahnedeki obje atanabilir.")]
+    [SerializeField] GameObject chainModel;
+    [Tooltip("Halkanın uzun ekseni (model-yerel). Auto: en uzun eksen otomatik bulunur. Dikey model için Auto ya da Y.")]
+    [SerializeField] ModelAxis chainAxis = ModelAxis.Auto;
+    [Tooltip("Halkaların birbirine geçme oranı. 0 = uç uca, 0.15 = %15 iç içe. Sadece Chain Link Spacing 0 iken geçerli.")]
+    [SerializeField, Range(0f, 0.5f)] float chainLinkOverlap = 0.15f;
+    [Tooltip("İki halka arası mesafe (dünya birimi). 0 = halka boyundan otomatik hesaplanır.")]
+    [SerializeField] float chainLinkSpacing = 0f;
+    [Tooltip("Her ikinci halkayı 90° döndürür (gerçek zincir görünümü).")]
+    [SerializeField] bool chainAlternateRoll = true;
+    [Tooltip("Güvenlik: aynı anda en fazla bu kadar halka çıkar.")]
+    [SerializeField] int chainMaxLinks = 64;
+    [Tooltip("Yedek: Chain Model boşsa ayrı zincir için LineRenderer (Use World Space açık, Texture Mode = Tile).")]
     [SerializeField] LineRenderer hookLine;
     [Tooltip("Kancayı durduran duvar/zemin layer'ları.")]
     [SerializeField] LayerMask sightBlockLayer;
@@ -201,25 +207,21 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
     bool busy;
     bool hookActive;          // hook fırlatma / çekme / geri toplama sürüyor
     bool hookConnected;
-    Transform hookT;          // tek hook modeli
+    Transform hookT;          // sadece kanca modeli
     Transform hookHoldParent;
     Vector3 hookHoldLocalPos;
     Quaternion hookHoldLocalRot;
     Vector3 hookHoldLocalScale;
     Vector3 hookWorldScale;
-    bool stretchMode;
-    MeshFilter hookMF;
-    Mesh hookMesh;               // gerdirilen mesh kopyası (paylaşılan asıl mesh bozulmasın)
-    Vector3[] hookBaseVerts;
-    Vector3[] hookVerts;
-    int axisIdx;                 // 0 = X, 1 = Y, 2 = Z (mesh-yerel)
-    float meshMin, meshMax;      // mesh'in uzun eksendeki sınırları (mesh-yerel)
-    float capMin, capMax;        // uçlardaki sabit kanca uzunlukları (mesh-yerel)
-    float axisScale = 1f;        // mesh-yerel uzunluk -> dünya uzunluğu çarpanı
-    float hookMinLength;         // dünya birimi: iki kanca üst üste gelmeden en kısa hâl
-    Vector3 axisVec;
-    Vector3 meshAxisInRoot;      // uzun eksen, hook kök objesinin yerel uzayında
-    Vector3 anchorMinRoot, anchorMaxRoot;   // iki uç noktanın kök objeye göre yeri
+    Vector2 hookDir = Vector2.right;   // elden kancaya giden yön
+
+    // Zincir: ayrı model, mesafeye göre art arda dizilen halkalar
+    GameObject chainRoot;
+    readonly List<Transform> chainLinks = new List<Transform>();
+    Quaternion chainBaseRot = Quaternion.identity;   // halka modelinin orijinal (dikey) duruşu
+    Vector3 chainAxisLocal = Vector3.up;             // halkanın uzun ekseni (model-yerel)
+    Vector3 chainAxisWorld = Vector3.up;             // aynı eksen, orijinal duruşta
+    float chainSpacing = 0.3f;                       // iki halka arası mesafe (dünya birimi)
     bool heldPlayer;
     bool playerLockedByBoss;
     float nextDecisionTime;
@@ -266,6 +268,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         CachePlayer();
         FindArenaByLayer();
         SetupHook();
+        SetupChain();
         if (animator != null && animator.runtimeAnimatorController != null)
             foreach (var p in animator.parameters) animParams.Add(p.name);
     }
@@ -277,7 +280,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
 
         // Fırlatılmış (boss'tan ayrılmış) hook sahnede kalmasın
         if (hookT != null && !hookT.IsChildOf(transform)) Destroy(hookT.gameObject);
-        if (hookMesh != null) Destroy(hookMesh);
+        if (chainRoot != null) Destroy(chainRoot);
     }
 
     void OnDisable()
@@ -652,7 +655,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         }
     }
 
-    // ---------------- Hook: fırlatılan model + uzayan zincir ----------------
+    // ---------------- Hook: elde taşınan kanca + ayrı zincir ----------------
 
     void SetupHook()
     {
@@ -675,58 +678,65 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         hookWorldScale = new Vector3(Mathf.Abs(lossy.x), Mathf.Abs(lossy.y), Mathf.Abs(lossy.z));
 
         MakeInert(go);
+    }
 
-        hookMF = go.GetComponentInChildren<MeshFilter>(true);
-        Mesh src = hookMF != null ? hookMF.sharedMesh : null;
+    // Zincir: tek halka modeli ölçülür, sonra mesafeye göre çoğaltılıp art arda dizilir
+    void SetupChain()
+    {
+        if (chainModel == null) return;
 
-        if (stretchModel && src != null && !src.isReadable)
-            Debug.LogWarning("BossController: Hook modelinde Read/Write kapalı, gerdirilemiyor. Modelin Import ayarlarında Model > Read/Write'ı aç.", this);
+        chainBaseRot = chainModel.transform.rotation;   // modelin sahnedeki / prefab'daki duruşu (dikey)
+        Vector3 lossy = chainModel.transform.lossyScale;
+        Vector3 worldScale = new Vector3(Mathf.Abs(lossy.x), Mathf.Abs(lossy.y), Mathf.Abs(lossy.z));
 
-        stretchMode = stretchModel && src != null && src.isReadable;
+        chainRoot = new GameObject("BossChain");   // boss'a bağlı değil: boss flip'lenince ters ölçek taşımasın
 
-        if (stretchMode)
+        GameObject first = Instantiate(chainModel, Vector3.zero, chainBaseRot);
+        first.SetActive(true);
+        first.transform.localScale = worldScale;
+        MakeInert(first);
+
+        // Halkanın boyutunu ölç
+        Bounds b = new Bounds(first.transform.position, Vector3.zero);
+        bool hasBounds = false;
+        foreach (Renderer r in first.GetComponentsInChildren<Renderer>())
         {
-            hookMesh = Instantiate(src);
-            hookMesh.name = src.name + " (stretch)";
-            hookMesh.MarkDynamic();
-            hookMF.sharedMesh = hookMesh;
-
-            hookBaseVerts = src.vertices;
-            hookVerts = new Vector3[hookBaseVerts.Length];
-
-            Bounds b = src.bounds;
-            axisIdx = stretchAxis == StretchAxis.Auto ? LongestAxis(b.size) : (int)stretchAxis - 1;
-            axisVec = axisIdx == 0 ? Vector3.right : (axisIdx == 1 ? Vector3.up : Vector3.forward);
-
-            meshMin = b.min[axisIdx];
-            meshMax = b.max[axisIdx];
-            float total = meshMax - meshMin;
-            capMin = total * capFractionMin;
-            capMax = total * capFractionMax;
-
-            axisScale = Mathf.Max(0.0001f, Mathf.Abs(hookMF.transform.lossyScale[axisIdx]));
-            hookMinLength = (capMin + capMax) * axisScale;
-
-            // Mesh'in uç noktaları ve ekseni, hook kök objesinin yerel uzayında (ölçek/yansıma bağımsız)
-            Vector3 minPt = b.center; minPt[axisIdx] = meshMin;
-            Vector3 maxPt = b.center; maxPt[axisIdx] = meshMax;
-
-            Quaternion rotInRoot = Quaternion.identity;
-            Vector3 pMin = minPt;
-            Vector3 pMax = maxPt;
-            for (Transform t = hookMF.transform; t != null && t != hookT; t = t.parent)
-            {
-                rotInRoot = t.localRotation * rotInRoot;
-                pMin = t.localPosition + t.localRotation * Vector3.Scale(t.localScale, pMin);
-                pMax = t.localPosition + t.localRotation * Vector3.Scale(t.localScale, pMax);
-            }
-
-            meshAxisInRoot = rotInRoot * axisVec;
-            anchorMinRoot = pMin;
-            anchorMaxRoot = pMax;
-
-            go.SetActive(false);   // boştayken gizli, sadece saldırıda görünür
+            if (!hasBounds) { b = r.bounds; hasBounds = true; }
+            else b.Encapsulate(r.bounds);
         }
+
+        if (!hasBounds)
+            Debug.LogWarning("BossController: Zincir modelinde Renderer bulunamadı, halka boyutu tahmin edildi. Chain Link Spacing'i elle gir.", this);
+
+        Vector3 size = hasBounds ? b.size : Vector3.one * 0.3f;
+        float length;
+
+        if (chainAxis == ModelAxis.Auto)
+        {
+            // Dünyada en uzun eksen (dikey model için Y) bulunur
+            int wi = LongestAxis(size);
+            Vector3 worldAxis = wi == 0 ? Vector3.right : (wi == 1 ? Vector3.up : Vector3.forward);
+            chainAxisLocal = Quaternion.Inverse(chainBaseRot) * worldAxis;
+            length = size[wi];
+        }
+        else
+        {
+            chainAxisLocal = chainAxis == ModelAxis.X ? Vector3.right : (chainAxis == ModelAxis.Y ? Vector3.up : Vector3.forward);
+            Vector3 aw = chainBaseRot * chainAxisLocal;
+            length = Vector3.Dot(size, new Vector3(Mathf.Abs(aw.x), Mathf.Abs(aw.y), Mathf.Abs(aw.z)));
+        }
+
+        chainAxisWorld = chainBaseRot * chainAxisLocal;
+        chainSpacing = chainLinkSpacing > 0f
+            ? chainLinkSpacing
+            : Mathf.Max(0.02f, length * (1f - chainLinkOverlap));
+
+        first.name = chainModel.name + " (link)";
+        first.transform.SetParent(chainRoot.transform, true);
+        chainLinks.Add(first.transform);
+
+        chainRoot.SetActive(false);   // boştayken gizli
+        if (chainModel.scene.IsValid()) chainModel.SetActive(false);   // sahnedeki şablon görünmesin
     }
 
     static int LongestAxis(Vector3 size)
@@ -857,10 +867,16 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         }
     }
 
-    // Hook'u elden ayırır, fırlatma yönüne çevirir, zinciri açar
+    // Hook'u elden ayırır, fırlatma yönünü belirler, zinciri açar
     void BeginHookFlight(Vector2 origin, Vector2 dir)
     {
-        if (hookLine != null)
+        hookDir = dir;
+
+        if (chainRoot != null)
+        {
+            chainRoot.SetActive(true);
+        }
+        else if (hookLine != null)
         {
             hookLine.positionCount = 2;
             hookLine.enabled = true;
@@ -870,32 +886,34 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         {
             hookT.SetParent(null, true);
             hookT.localScale = hookWorldScale;   // boss flip'lendiyse ters ölçek taşımasın
-
-            if (stretchMode)
-            {
-                hookT.gameObject.SetActive(true);   // yön ve uzunluk PlaceHook'ta her karede ayarlanır
-            }
-            else
-            {
-                float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-                hookT.rotation = Quaternion.Euler(0f, 0f, ang) * Quaternion.Euler(hookEulerOffset);
-            }
         }
 
         PlaceHook(origin);
     }
 
-    // Hook'u pozisyona koyar, zinciri el ile hook arasında gerer
+    // Kancayı pozisyona koyar, yönüne çevirir, zinciri el ile kanca arasına dizer
     void PlaceHook(Vector2 pos)
     {
-        if (stretchMode)
+        Vector2 hand = HookOriginPos();
+        Vector2 delta = pos - hand;
+        float dist = delta.magnitude;
+        if (dist > 0.05f) hookDir = delta / dist;
+
+        if (hookT != null)
         {
-            StretchHook(HookOriginPos(), pos);
+            float ang = Mathf.Atan2(hookDir.y, hookDir.x) * Mathf.Rad2Deg;
+            hookT.SetPositionAndRotation(
+                new Vector3(pos.x, pos.y, hookT.position.z),
+                Quaternion.Euler(0f, 0f, ang) * Quaternion.Euler(hookEulerOffset));
+        }
+
+        if (chainRoot != null)
+        {
+            UpdateChain(hand, pos, dist);
             return;
         }
 
-        if (hookT != null) hookT.position = new Vector3(pos.x, pos.y, hookT.position.z);
-
+        // Yedek: zincir modeli yoksa LineRenderer
         if (hookLine != null)
         {
             Vector3 start = hookOrigin != null ? hookOrigin.position : transform.position + Vector3.up;
@@ -904,77 +922,75 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         }
     }
 
-    // Tek mesh'i el (hand) ile uç (tip) arasına gerdirir: uçlardaki kancalar sabit boyutta kalır, ortadaki zincir bölgesi uzar
-    void StretchHook(Vector2 hand, Vector2 tip)
+    // Zincir halkalarını kancanın dibinden başlayarak ele doğru, mesafe kadar art arda dizer
+    void UpdateChain(Vector2 hand, Vector2 hookPos, float dist)
     {
-        if (hookT == null || hookMesh == null) return;
+        Vector2 dir = hookDir;
+        float available = Mathf.Max(0f, dist - hookBaseOffset);   // kanca dibi ile el arasındaki boşluk
+        int count = 0;
+        if (available > 0.01f)
+            count = Mathf.Min(Mathf.Max(1, chainMaxLinks), Mathf.CeilToInt(available / chainSpacing));
 
-        Vector2 delta = tip - hand;
-        float dist = Mathf.Max(0.01f, delta.magnitude);
-        Vector3 dir = new Vector3(delta.x / dist, delta.y / dist, 0f);
-
-        // Hook'u elden uca giden yöne çevir (el ucu -> oyuncuya giden uç)
-        Vector3 axis = meshAxisInRoot * (modelTipIsTop ? 1f : -1f);
-        Quaternion baseRot = hookHoldLocalRot;   // modelin prefab'daki duruşu
-        Vector3 axisBase = baseRot * axis;
-
-        if (axisBase.x * axisBase.x + axisBase.y * axisBase.y > 0.25f)
-        {
-            // Uzun eksen ekran düzleminde: sadece Z etrafında döner, model kameraya aynı yüzle bakar
-            float ang = Mathf.Atan2(dir.y, dir.x) - Mathf.Atan2(axisBase.y, axisBase.x);
-            hookT.rotation = Quaternion.Euler(0f, 0f, ang * Mathf.Rad2Deg) * baseRot;
-        }
-        else
-        {
-            hookT.rotation = Quaternion.FromToRotation(axisBase, dir) * baseRot;
-        }
-
-        // Mesh'i hedef uzunluğa gerdir
-        float lengthWorld = Mathf.Max(dist, hookMinLength);
-        ApplyStretch(lengthWorld / axisScale);
-
-        // El ucundaki kanca, elin konumuna oturur
-        Vector3 handAnchor = modelTipIsTop ? anchorMinRoot : anchorMaxRoot;
-        Vector3 off = hookT.rotation * Vector3.Scale(hookT.localScale, handAnchor);
+        Vector2 chainEnd = hookPos - dir * hookBaseOffset;         // kancanın dibi
         float z = hookOrigin != null ? hookOrigin.position.z : transform.position.z;
-        hookT.position = new Vector3(hand.x - off.x, hand.y - off.y, z - off.z);
+
+        // Dikey model, fırlatma yönüne yatırılır
+        Quaternion rot = ChainRotation(dir);
+        Quaternion rolled = Quaternion.AngleAxis(90f, new Vector3(dir.x, dir.y, 0f)) * rot;   // her ikinci halka 90° dönük (gerçek zincir görünümü)
+
+        for (int i = 0; i < count; i++)
+        {
+            Transform link = GetChainLink(i);
+            if (!link.gameObject.activeSelf) link.gameObject.SetActive(true);
+
+            float back = Mathf.Min(chainSpacing * (i + 0.5f), available);   // kanca dibinden geriye doğru
+            Vector2 p = chainEnd - dir * back;
+
+            bool odd = chainAlternateRoll && (i & 1) == 1;
+            link.SetPositionAndRotation(new Vector3(p.x, p.y, z), odd ? rolled : rot);
+        }
+
+        for (int i = count; i < chainLinks.Count; i++)
+            if (chainLinks[i].gameObject.activeSelf) chainLinks[i].gameObject.SetActive(false);
     }
 
-    // Mesh'in uzun eksendeki toplam uzunluğunu (mesh-yerel birim) targetLen yapar
-    void ApplyStretch(float targetLen)
+    // Zincir modelinin uzun eksenini verilen yöne çevirir
+    Quaternion ChainRotation(Vector2 dir)
     {
-        float L0 = meshMax - meshMin;
-        float handCap = modelTipIsTop ? capMin : capMax;
-        float tipCap = modelTipIsTop ? capMax : capMin;
+        Vector3 d = new Vector3(dir.x, dir.y, 0f);
+        Vector3 a = chainAxisWorld;
 
-        float M0 = Mathf.Max(0.0001f, L0 - handCap - tipCap);          // orijinal zincir bölgesi
-        float M = Mathf.Max(0.0001f, targetLen - handCap - tipCap);    // yeni zincir bölgesi
-        float k = M / M0;
-        float shift = M - M0;
-
-        for (int i = 0; i < hookBaseVerts.Length; i++)
+        if (a.x * a.x + a.y * a.y > 0.25f)
         {
-            Vector3 v = hookBaseVerts[i];
-            float a = v[axisIdx];
-            float t = modelTipIsTop ? a - meshMin : meshMax - a;   // el ucundan uzaklık
-
-            float t2;
-            if (t <= handCap) t2 = t;                               // el ucundaki kanca: sabit
-            else if (t >= L0 - tipCap) t2 = t + shift;              // uçtaki kanca: olduğu gibi kayar
-            else t2 = handCap + (t - handCap) * k;                  // zincir: gerilir
-
-            v[axisIdx] = modelTipIsTop ? meshMin + t2 : meshMax - t2;
-            hookVerts[i] = v;
+            // Uzun eksen ekran düzleminde (dikey / yatay): sadece Z etrafında döner, model kameraya aynı yüzle bakar
+            float ang = Mathf.Atan2(d.y, d.x) - Mathf.Atan2(a.y, a.x);
+            return Quaternion.Euler(0f, 0f, ang * Mathf.Rad2Deg) * chainBaseRot;
         }
 
-        hookMesh.SetVertices(hookVerts);
-        hookMesh.RecalculateBounds();
+        return Quaternion.FromToRotation(a, d) * chainBaseRot;
+    }
+
+    Transform GetChainLink(int index)
+    {
+        while (chainLinks.Count <= index)
+        {
+            GameObject g = Instantiate(chainLinks[0].gameObject, chainRoot.transform);
+            g.name = chainLinks[0].name;
+            chainLinks.Add(g.transform);
+        }
+        return chainLinks[index];
+    }
+
+    void HideChain()
+    {
+        if (hookLine != null) hookLine.enabled = false;
+        if (chainRoot != null) chainRoot.SetActive(false);
     }
 
     // Hook'u ele geri takar, zinciri kapatır
     void ResetHook()
     {
-        if (hookLine != null) hookLine.enabled = false;
+        HideChain();
         hookActive = false;
 
         if (hookT == null) return;
@@ -983,8 +999,6 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         hookT.localPosition = hookHoldLocalPos;
         hookT.localRotation = hookHoldLocalRot;
         hookT.localScale = hookHoldLocalScale;
-
-        if (stretchMode) hookT.gameObject.SetActive(false);   // gerilen sprite boştayken gizli
     }
 
     bool SegmentTouchesPlayer(Vector2 a, Vector2 b)
@@ -1090,7 +1104,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
 
     void ReleasePlayerState()
     {
-        if (hookLine != null) hookLine.enabled = false;
+        HideChain();
         hookActive = false;
 
         if (heldPlayer)

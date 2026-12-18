@@ -214,25 +214,73 @@ public class Inventory : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Equip butonu: seçili envanter yuvasındaki silahı equipped slota koyar ve eldeki silah yapar.
+    /// Equipped slot doluysa eski silah seçili yuvaya geçer (takas), boşsa yuva boşalır.
+    /// </summary>
+    public void Equip()
+    {
+        if (activeSlot == null || activeSlot.weapon == null) return;
+        if (slcIndex < 0 || slcIndex >= weapons.Length) return;
+        if (equippedWeapon == null) return;
+
+        Weapon incoming = activeSlot.weapon;
+        Weapon outgoing = equippedWeapon.Weapon;   // elde silah yoksa null
+
+        // 1) Yeni silah equipped slota geçer
+        equippedWeapon.Weapon = incoming;
+        equippedWeapon.weaponModel = incoming.weaponModel;
+        if (equippedWeapon.weaponImage != null)
+            equippedWeapon.weaponImage.sprite = incoming.weaponIcon;
+
+        // 2) Envanter yuvası: eski silahı alır, eldeki yoksa boşalır
+        weapons[slcIndex] = outgoing;   // AddItem boş yuvayı bu diziden buluyor
+        activeSlot.weapon = outgoing;
+        if (activeSlot.slotSprite != null)
+        {
+            activeSlot.slotSprite.sprite = outgoing != null ? outgoing.weaponIcon : null;
+            activeSlot.slotSprite.gameObject.SetActive(outgoing != null);
+        }
+        if (activeSlot.slotSprites != null) activeSlot.slotSprites.SetActive(outgoing != null);
+
+        activeSlot.SetSelected(false);
+        activeSlot = null;
+        slcIndex = -1;
+
+        // 3) Eldeki modeli yenisiyle değiştir
+        SpawnHeldModel(outgoing == null);
+
+        SaveSystem.SaveInventory(this);
+    }
+
+    // Eski buton bağlantıları bozulmasın diye aynı işi yapar
     public void SwapItem()
     {
-        if (equippedWeapon.Weapon != null && activeSlot != null && activeSlot.weapon != null)
+        Equip();
+    }
+
+    // Eldeki eski modeli kaldırıp equipped silahın modelini ele oluşturur
+    private void SpawnHeldModel(bool startTimer)
+    {
+        if (usedWeapon != null) Destroy(usedWeapon);
+        usedWeapon = null;
+
+        if (equippedWeapon.weaponModel == null)
         {
-            Weapon temporaryWeapon = equippedWeapon.Weapon;
-            equippedWeapon.Weapon = activeSlot.weapon;
-            activeSlot.weapon = temporaryWeapon;
-            equippedWeapon.weaponImage.sprite = equippedWeapon.Weapon.weaponIcon;
-            activeSlot.slotSprite.sprite = activeSlot.weapon.weaponIcon;
-            if (usedWeapon != null)
-            {
-                Destroy(usedWeapon);
-            }
-            equippedWeapon.weaponModel = equippedWeapon.Weapon.weaponModel;
-            usedWeapon = Instantiate(equippedWeapon.weaponModel, hand.position, equippedWeapon.weaponModel.transform.rotation);
-            usedWeapon.transform.SetParent(hand);
-            MakeHeldModelInert(usedWeapon);
-            combat.CalculateRange(usedWeapon);
-            SaveSystem.SaveInventory(this);
+            Debug.LogError($"'{equippedWeapon.Weapon.name}' Weapon asset'inde weaponModel atanmamış, elde model oluşmaz!", equippedWeapon.Weapon);
+            return;
         }
+        if (hand == null)
+        {
+            Debug.LogError("Inventory üzerinde 'hand' atanmamış, elde model oluşmaz!", this);
+            return;
+        }
+
+        usedWeapon = Instantiate(equippedWeapon.weaponModel, hand.position, equippedWeapon.weaponModel.transform.rotation);
+        usedWeapon.transform.SetParent(hand);
+        MakeHeldModelInert(usedWeapon);
+
+        if (startTimer) equippedWeapon.Timer();   // PlaceItem'daki gibi: sadece el boşken ilk kez silah geldiğinde
+        combat.CalculateRange(usedWeapon);
     }
 }

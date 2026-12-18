@@ -45,6 +45,16 @@ public class Rope : MonoBehaviour
     [SerializeField] float pumpAcceleration = 3f;         // rad/s², sağ/sol tuşu ile verilen ivme
     [SerializeField, Range(20f, 89f)] float maxAngleDeg = 80f;
 
+    [Header("Duvar / Zemin Çarpışması (dağ içinde sallanma)")]
+    [Tooltip("Açıksa tutunan oyuncu zemin/duvar collider'larının içinden geçemez; duvara çarpınca sallanma durur ve geri sekerek devam eder.")]
+    [SerializeField] bool collideWithTerrain = true;
+    [Tooltip("Hangi layer'lar sallanmayı engeller (dağın/zeminin layer'ı). Trigger collider'lar ve oyuncu her zaman yok sayılır.")]
+    [SerializeField] LayerMask terrainMask = ~0;
+    [Tooltip("Duvara çarpınca sallanma hızının ne kadarı ters yönde geri döner (0 = yapışır durur, 1 = tam seker).")]
+    [SerializeField, Range(0f, 1f)] float wallBounce = 0.25f;
+    [Tooltip("Çarpışma kontrolünde duvara bu kadar mesafe bırakılır.")]
+    [SerializeField] float wallSkin = 0.02f;
+
     [Header("Bırakma")]
     [Tooltip("Eski Input Manager için atlama tuşu. Yeni Input System kullanıyorsan Space sabittir.")]
     [SerializeField] KeyCode jumpKey = KeyCode.Space;
@@ -345,15 +355,59 @@ public class Rope : MonoBehaviour
             return;
         }
 
-        Step(effLen, swingDamping, axis.x * pumpAcceleration);
+        float prevAngle = angle;
+        float prevAngVel = angVel;
+        Vector2 prevSnap = snapOffset;
 
+        Step(effLen, swingDamping, axis.x * pumpAcceleration);
         snapOffset = Vector2.Lerp(snapOffset, Vector2.zero, 1f - Mathf.Exp(-20f * Time.fixedDeltaTime));
-        playerRb.position = PointAt(effLen) - gripOffset + snapOffset;
+
+        Vector2 desired = PointAt(effLen) - gripOffset + snapOffset;
+
+        // Duvara/zemine çarpacaksa bu adım iptal edilir: ip ve oyuncu duvarın önünde kalır, geri seker
+        if (collideWithTerrain && BlockedByTerrain(playerRb.position, desired))
+        {
+            angle = prevAngle;
+            angVel = -prevAngVel * wallBounce;
+            snapOffset = prevSnap;
+            desired = playerRb.position;
+        }
+
+        playerRb.position = desired;
         playerRb.linearVelocity = Vector2.zero;
 
         // Sallanma yönüne bakar
         if (angVel > 0.3f) player.SetFacing(true);
         else if (angVel < -0.3f) player.SetFacing(false);
+    }
+
+    static readonly RaycastHit2D[] castHits = new RaycastHit2D[8];
+
+    // Oyuncunun collider'ı from -> to hareketinde terrainMask'teki katı bir collider'a girer mi?
+    bool BlockedByTerrain(Vector2 from, Vector2 to)
+    {
+        if (playerCol == null || !playerCol.enabled) return false;
+
+        Vector2 delta = to - from;
+        float dist = delta.magnitude;
+        if (dist < 0.0001f) return false;
+        Vector2 dir = delta / dist;
+
+        var filter = new ContactFilter2D();
+        filter.useTriggers = false;
+        filter.SetLayerMask(terrainMask);
+
+        int count = playerCol.Cast(dir, filter, castHits, dist + wallSkin);
+        for (int i = 0; i < count; i++)
+        {
+            Collider2D c = castHits[i].collider;
+            if (c == null || c.isTrigger) continue;
+            if (c.GetComponentInParent<PlayerController>() != null) continue;
+
+            // Zaten içindeysek / duvardan uzaklaşıyorsak engelleme (takılı kalmasın)
+            if (Vector2.Dot(castHits[i].normal, dir) < -0.01f) return true;
+        }
+        return false;
     }
 
     // ---------------- Bırakma ----------------
@@ -409,6 +463,9 @@ public class Rope : MonoBehaviour
 
     void StartClimbAnim()
     {
+        // Animator'da Swing trigger'ı varsa animasyonu PlayerController.AttachRope/DetachRope yönetir
+        if (player != null && player.HasSwingAnim) return;
+
         anim = player != null ? player.anim : null;
         if (anim == null || anim.runtimeAnimatorController == null) return;
 

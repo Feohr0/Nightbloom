@@ -66,7 +66,9 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     [Header("EnemyCollider")]
     [SerializeField] BoxCollider2D col;
-    [SerializeField] float smallsize = 0.5f;
+    [Tooltip("Roll sırasında capsule yüksekliği normalin bu oranına iner (0.5 = yarısı). Üstten alta doğru kısalır, ayaklar sabit kalır.")]
+    [SerializeField, Range(0.2f, 1f)] float rollHeightRatio = 0.5f;
+    [SerializeField, HideInInspector] float smallsize = 0.5f;   // eski alan, artık kullanılmıyor
     [SerializeField] Compass com;
 
     [SerializeField] GameObject inventory;
@@ -182,17 +184,53 @@ public class PlayerController : MonoBehaviour, IDamageable
     public bool IsGrounded => isGrounded;
     public Vector2 InputAxis => new Vector2(moveInput.x, verticalInput);
 
+    [Header("Halat Animasyonu")]
+    [Tooltip("Ipe tutununca tetiklenen Animator Trigger'ı.")]
+    [SerializeField] string ropeSwingTrigger = "Swing";
+    [Tooltip("Opsiyonel Bool: ipteyken true, ipten inince false (Swing'den çıkış geçişi için kullan). Animator'da yoksa yok sayılır.")]
+    [SerializeField] string ropeBoolParam = "OnRope";
+
+    readonly HashSet<string> animParamNames = new HashSet<string>();
+    Animator cachedParamAnim;
+
+    bool HasAnimParam(string paramName)
+    {
+        if (anim == null || string.IsNullOrEmpty(paramName) || anim.runtimeAnimatorController == null) return false;
+
+        if (cachedParamAnim != anim)
+        {
+            cachedParamAnim = anim;
+            animParamNames.Clear();
+            foreach (AnimatorControllerParameter p in anim.parameters) animParamNames.Add(p.name);
+        }
+        return animParamNames.Contains(paramName);
+    }
+
+    /// <summary>Animator'da Swing trigger'ı varsa halat animasyonunu PlayerController yönetir.</summary>
+    public bool HasSwingAnim => HasAnimParam(ropeSwingTrigger);
+
     public void AttachRope(Rope rope)
     {
         CancelActions();
         currentRope = rope;
         rb.linearVelocity = Vector2.zero;
         rb.gravityScale = 0f;
+
+        if (HasAnimParam(ropeBoolParam)) anim.SetBool(ropeBoolParam, true);
+        if (HasAnimParam(ropeSwingTrigger))
+        {
+            anim.ResetTrigger(ropeSwingTrigger);
+            anim.SetTrigger(ropeSwingTrigger);
+        }
     }
 
     public void DetachRope()
     {
         currentRope = null;
+
+        // Tutunurken bekleyen tetik kalmasın, ipten inince Swing'den çıkılsın
+        if (HasAnimParam(ropeSwingTrigger)) anim.ResetTrigger(ropeSwingTrigger);
+        if (HasAnimParam(ropeBoolParam)) anim.SetBool(ropeBoolParam, false);
     }
 
     public void SetFacing(bool right)
@@ -292,6 +330,9 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     private void FixedUpdate()
     {
+        // Animator collider değerlerini eziyorsa (Roll klibinde Size/Offset keyframe'i varsa) fizikten önce tekrar uygula
+        if (isRolling) SetRollCollider(true);
+
         GroundChecker();
 
         bufferCounter -= Time.fixedDeltaTime;
@@ -495,13 +536,7 @@ public class PlayerController : MonoBehaviour, IDamageable
 
         if (col != null) col.enabled = false;
 
-        Vector2 newsize = normalcollider.size;
-        newsize.y -= smallsize;
-        normalcollider.size = newsize;
-
-        Vector2 newCenter = normalcollider.offset;
-        newCenter.y -= smallsize / 2f;
-        normalcollider.offset = newCenter;
+        SetRollCollider(true);
 
         float dir = facingRight ? 1f : -1f;
         float t = 0f;
@@ -522,14 +557,44 @@ public class PlayerController : MonoBehaviour, IDamageable
             yield return new WaitForFixedUpdate();
         }
 
-        normalcollider.size = colliderSize;
-        normalcollider.offset = colliderCenter;
+        SetRollCollider(false);
 
         if (col != null) col.enabled = true;
 
         anim.SetBool("Rolling", false);
         isRolling = false;
     }
+
+    // Roll sırasında capsule'ü küçültür (ayaklar sabit kalır), bitince eski haline döndürür.
+    // Dikey capsule'de yükseklik genişlikten küçük olamaz; küçültme bu sınırda durur.
+    void SetRollCollider(bool rolling)
+    {
+        if (normalcollider == null) return;
+
+        if (!rolling)
+        {
+            normalcollider.size = colliderSize;
+            normalcollider.offset = colliderCenter;
+            return;
+        }
+
+        // Yükseklik rollHeightRatio oranına iner (0.5 = yarısı). Ayaklar sabit kalır, collider üstten alta doğru kısalır.
+        // Capsule geçerli kalsın diye gerekirse genişlik de daralır.
+        float height = Mathf.Max(colliderSize.y * rollHeightRatio, 0.2f);
+        float width = Mathf.Min(colliderSize.x, height);
+        float shrink = colliderSize.y - height;
+
+        normalcollider.size = new Vector2(width, height);
+        normalcollider.offset = new Vector2(colliderCenter.x, colliderCenter.y - shrink * 0.5f);
+
+        if (!rollColliderLogged)
+        {
+            rollColliderLogged = true;
+            Debug.Log($"[Roll] Capsule: normal size {colliderSize}, offset {colliderCenter} -> roll size {normalcollider.size}, offset {normalcollider.offset} (oran = {rollHeightRatio}, direction = {normalcollider.direction})", this);
+        }
+    }
+
+    bool rollColliderLogged;   // teşhis logu sadece ilk roll'da yazılır
 
     void OnTriggerEnter2D(Collider2D other)
     {

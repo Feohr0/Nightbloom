@@ -15,7 +15,10 @@ using UnityEngine.Events;
 public class Spike : MonoBehaviour
 {
     [Header("Hasar")]
+    [Tooltip("Açıksa diken oyuncuyu tek dokunuşta öldürür (aşağıdaki damage değeri yok sayılır).")]
+    [SerializeField] bool instantKill = true;
     [SerializeField] float damage = 10f;
+    const float KillDamage = 999999f;
     [Tooltip("İki hasar arasındaki süre (saniye).")]
     [SerializeField] float damageInterval = 2f;
     [Tooltip("Açık: değdiği anda hemen hasar verir. Kapalı: ilk hasar damageInterval sonra gelir.")]
@@ -65,7 +68,7 @@ public class Spike : MonoBehaviour
         PlayerController player = PlayerController.Instance;
         if (player == null) return;
 
-        player.TakeDamage(damage);
+        player.TakeDamage(instantKill ? KillDamage : damage);
         nextDamageTime = Time.time + damageInterval;
         onHit?.Invoke();
     }
