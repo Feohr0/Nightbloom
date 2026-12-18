@@ -95,6 +95,14 @@ public class IslandManager : MonoBehaviour
     [Tooltip("Ölümden kaç saniye sonra ekran kararıp kayıttan yeniden başlansın.")]
     [SerializeField] float respawnDelay = 1f;
 
+    [Header("Test (sadece geliştirme için)")]
+    [Tooltip("Açıksa oyun başlarken kayıt yüklenmez; aşağıdaki Test Theme adası kurulur. Test sırasında kayıt YAZILMAZ, mevcut kaydın bozulmaz.")]
+    [SerializeField] bool testOnStart = false;
+    [Tooltip("Test etmek istediğin ada (Fixed veya Random fark etmez, herhangi bir IslandTheme).")]
+    [SerializeField] IslandTheme testTheme;
+    [Tooltip("Bu adada kullanılacak Enemy Plans elemanı (0 tabanlı). -1 = düşman planı yok (sabit ada gibi).")]
+    [SerializeField] int testEnemyPlanIndex = -1;
+
     [Header("Geçiş")]
     [SerializeField] CanvasGroup fade;
     [SerializeField] float fadeTime = 0.3f;
@@ -106,6 +114,7 @@ public class IslandManager : MonoBehaviour
     bool respawning;
     static bool loadAfterDeath;   // sahne yeniden yüklenirken korunur
     bool gameEnded;
+    bool testActive;   // test adasındayken kayıt yazılmaz
     int travelCount;
     int fixedStepCount;
     int randomStepCount;
@@ -164,7 +173,9 @@ public class IslandManager : MonoBehaviour
         bool load = loadSaveOnStart || loadAfterDeath;
         loadAfterDeath = false;
 
-        if (load && SaveSystem.TryLoad(out IslandSaveData data))
+        if (testOnStart && testTheme != null)
+            StartCoroutine(TestRoutine());
+        else if (load && SaveSystem.TryLoad(out IslandSaveData data))
             StartCoroutine(LoadRoutine(data));
         else if (loadFirstIslandOnStart)
             TravelToNext();
@@ -191,6 +202,49 @@ public class IslandManager : MonoBehaviour
 
         StartCoroutine(TravelRoutine(theme, plan));
         return true;
+    }
+
+    // ---------------- Test ----------------
+
+    /// <summary>Oyun çalışırken Inspector'da bileşenin ⋮ menüsünden istediğin test adasını kurar.</summary>
+    [ContextMenu("Test Adasını Kur")]
+    void TravelToTestIsland()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogWarning("IslandManager: Test adası sadece Play modunda kurulabilir.", this);
+            return;
+        }
+        if (traveling) return;
+        StartCoroutine(TestRoutine());
+    }
+
+    IEnumerator TestRoutine()
+    {
+        if (testTheme == null || testTheme.islandPrefab == null)
+        {
+            Debug.LogWarning("IslandManager: Test Theme atanmamış.", this);
+            yield break;
+        }
+
+        traveling = true;
+        testActive = true;
+        if (fade != null) fade.alpha = 1f;
+
+        yield return null;   // oyuncu ve UI Start() metotları çalışsın
+
+        LevelEnemyPlan plan = null;
+        if (testEnemyPlanIndex >= 0 && testEnemyPlanIndex < enemyPlans.Count)
+            plan = enemyPlans[testEnemyPlanIndex];
+        else if (testEnemyPlanIndex >= enemyPlans.Count)
+            Debug.LogWarning($"IslandManager: Enemy Plans'ta Element {testEnemyPlanIndex} yok, düşmansız kuruluyor.", this);
+
+        // Seviye sayacı plana göre ayarlanır ki ağ / elite geçişi gibi özellikler doğru çalışsın
+        travelCount = plan != null ? (testEnemyPlanIndex + 1) * 2 : 1;
+        fixedStepCount = (travelCount + 1) / 2;
+        randomStepCount = travelCount / 2;
+
+        yield return TravelRoutine(testTheme, plan);
     }
 
     // ---------------- Oyun sonu ----------------
@@ -495,6 +549,7 @@ public class IslandManager : MonoBehaviour
     {
         PlayerController player = PlayerController.Instance;
         if (player == null) return;   // oyuncu yoksa eski kaydın üzerine boş veri yazma
+        if (testActive) return;       // test adasında gerçek kayıt ezilmesin
 
         var data = new IslandSaveData
         {

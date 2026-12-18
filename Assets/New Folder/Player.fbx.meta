@@ -34,8 +34,8 @@ ModelImporter:
       name: metarig|idle
       takeName: metarig|idle
       internalID: 2611075726810385300
-      firstFrame: 0
-      lastFrame: 29
+      firstFrame: 7
+      lastFrame: 13
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -324,8 +324,8 @@ ModelImporter:
       name: metarig|metarig|jump
       takeName: metarig|metarig|jump
       internalID: 2674754390578160619
-      firstFrame: 0
-      lastFrame: 17
+      firstFrame: 6
+      lastFrame: 12
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
