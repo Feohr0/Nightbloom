@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e8a3b5bdbcdec64da8e303419a7aba2, type: 3}
+  m_Name: Bomb
+  m_EditorClassIdentifier: Assembly-CSharp::BombSkill
+  skillName: Bomb
+  skillIcon: {fileID: 0}
+  unluckCost: 1
+  coolDown: 8
+  skillVFX: {fileID: 0}
+  skillSFX: {fileID: 0}
+  animTrigger: Bomb
+  skillType: 1
+  bombPrefab: {fileID: 0}
+  spawnOffset: {x: 0.4, y: 0.5}
+  throwForce: {x: 7, y: 6}
+  damage: 30
+  radius: 2.5
+  fuseTime: 1.5
+  knockback: 8
+  damageMask:
+    serializedVersion: 2
+    m_Bits: 64
+  explosionVfx: {fileID: 0}
