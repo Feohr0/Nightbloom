@@ -57,6 +57,8 @@ public class PlayerController : MonoBehaviour, IDamageable
     [SerializeField] private float distance = 20f;   // roll başlangıç hızı
     [SerializeField] float rollDuration = 0.6f;
     [SerializeField] AnimationCurve rollSpeedCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.3f));
+    [Tooltip("Açıksa roll atarken hiçbir kaynaktan (düşman, boss, mermi) hasar alınmaz.")]
+    [SerializeField] bool invulnerableWhileRolling = true;
 
     [Header("Diğer")]
     [SerializeField] Compas compass;
@@ -125,11 +127,18 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     public void ApplyNet(float duration)
     {
+        if (!IsNetted) anim.SetTrigger("Web");
         netTimer = Mathf.Max(netTimer, duration);
         jumpPending = false;
         bufferCounter = 0f;
 
         if (isClimbing) StopClimb();
+    }
+
+    public void ClearNet()
+    {
+        netTimer = 0f;
+        anim.ResetTrigger("Web");
     }
 
     public void TeleportTo(Vector3 position)
@@ -199,8 +208,12 @@ public class PlayerController : MonoBehaviour, IDamageable
         if (isClimbing) StopClimb();
     }
 
+    public bool IsRolling => isRolling;
+
     public void TakeDamage(float amount)
     {
+        if (invulnerableWhileRolling && isRolling) return;   // roll sırasında hasar alınmaz
+
         playerHp = Mathf.Max(0f, playerHp - amount);
     }
 
@@ -493,7 +506,7 @@ public class PlayerController : MonoBehaviour, IDamageable
         float dir = facingRight ? 1f : -1f;
         float t = 0f;
 
-        while (t < rollDuration && !InputBlocked)
+        while (t < rollDuration && !InputBlocked && !IsNetted)
         {
             float s = distance * rollSpeedCurve.Evaluate(t / rollDuration);
             if (onSlope)

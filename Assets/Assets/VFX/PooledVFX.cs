@@ -13,6 +13,9 @@ public class PooledVFX : MonoBehaviour
     ParticleSystem[] systems;
     TrailRenderer[] trails;
     Animator[] animators;
+    Renderer[] renderers;
+    int[] baseOrders;
+    int minBaseOrder;
     float autoLifetime;
     float timer;
     bool active;
@@ -26,6 +29,16 @@ public class PooledVFX : MonoBehaviour
         systems = GetComponentsInChildren<ParticleSystem>(true);
         trails = GetComponentsInChildren<TrailRenderer>(true);
         animators = GetComponentsInChildren<Animator>(true);
+
+        // Sorting'i sonradan ayarlayabilmek için prefab'daki orijinal order değerleri saklanır
+        renderers = GetComponentsInChildren<Renderer>(true);
+        baseOrders = new int[renderers.Length];
+        minBaseOrder = renderers.Length > 0 ? int.MaxValue : 0;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            baseOrders[i] = renderers[i].sortingOrder;
+            minBaseOrder = Mathf.Min(minBaseOrder, baseOrders[i]);
+        }
 
         autoLifetime = fallbackLifetime;
 
@@ -64,6 +77,20 @@ public class PooledVFX : MonoBehaviour
             case ParticleSystemCurveMode.Constant: return c.constant;
             case ParticleSystemCurveMode.TwoConstants: return c.constantMax;
             default: return c.curveMultiplier;
+        }
+    }
+
+    /// <summary>
+    /// Efektin tüm renderer'larını verilen sorting layer'a taşır ve order'ı verilen değerin üzerine koyar.
+    /// Efekt içindeki parçaların birbirine göre sırası korunur.
+    /// </summary>
+    public void SetSorting(int sortingLayerId, int sortingOrder)
+    {
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] == null) continue;
+            renderers[i].sortingLayerID = sortingLayerId;
+            renderers[i].sortingOrder = sortingOrder + (baseOrders[i] - minBaseOrder);
         }
     }
 

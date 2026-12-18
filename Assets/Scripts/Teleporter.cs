@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Trigger collider'a oyuncu girince Compas'ı bulur ve SpawnIsland() metodunu çağırır
 /// (yani bir sonraki seviyenin adasını kurar ve oyuncuyu ışınlar).
+/// Son adadaysa bunun yerine oyunu bitirir ve ana menüye döner (ayarlar IslandManager'da).
 ///
 /// Kurulum: Bu objede Collider2D olmalı ve Is Trigger açık olmalı (Reset sırasında otomatik açılır).
 /// Compas alanını boş bırakırsan sahnedeki Compas otomatik bulunur. Teleporter bir ada prefab'ının
@@ -34,13 +35,13 @@ public class Teleporter : MonoBehaviour
     void OnTriggerEnter2D(Collider2D other)
     {
         if (!IsPlayer(other) || locked) return;
-        TryTravel();
+        TryTravel(other);
     }
 
     void OnTriggerStay2D(Collider2D other)
     {
         if (!retryWhileInside || locked || !IsPlayer(other)) return;
-        TryTravel();
+        TryTravel(other);
     }
 
     void OnTriggerExit2D(Collider2D other)
@@ -48,9 +49,18 @@ public class Teleporter : MonoBehaviour
         if (IsPlayer(other)) locked = false;
     }
 
-    void TryTravel()
+    void TryTravel(Collider2D other)
     {
         if (Time.time < nextTryTime) return;
+
+        // Son adada teleporter oyun sonu trigger'ıdır, yeni ada kurmaz
+        IslandManager islands = IslandManager.Instance;
+        if (islands != null && islands.IsFinalLevel)
+        {
+            if (islands.TryEndGame(other)) locked = true;
+            else nextTryTime = Time.time + retryInterval;
+            return;
+        }
 
         Compas c = GetCompas();
         if (c == null)

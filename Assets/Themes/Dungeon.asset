@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Dungeon
   m_EditorClassIdentifier: Assembly-CSharp::IslandTheme
   themeName: Dungeon
-  islandPrefab: {fileID: 0}
+  islandPrefab: {fileID: -5374269170532855087, guid: 2a26ccbf705bd174c8dea6bc62937f3d, type: 3}

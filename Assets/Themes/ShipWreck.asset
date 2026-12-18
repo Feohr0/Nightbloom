@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: ShipWreck
   m_EditorClassIdentifier: Assembly-CSharp::IslandTheme
   themeName: ShipWreck
-  islandPrefab: {fileID: 255807624896124752, guid: 04a5fee960791a64cba040baa904a88b, type: 3}
+  islandPrefab: {fileID: 506333990755911310, guid: 04a5fee960791a64cba040baa904a88b, type: 3}

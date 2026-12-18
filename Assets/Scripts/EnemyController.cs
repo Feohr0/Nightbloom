@@ -2,8 +2,17 @@ using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 
-public class EnemyController : MonoBehaviour, IDamageable
+public class EnemyController : MonoBehaviour, IDamageable, IHealthBarTarget
 {
+    [Header("Can Barı")]
+    [SerializeField] string barName = "Düşman";
+    float startHp;
+
+    public bool IsTargetingPlayer => !isDead && currentState != State.idle;
+    public float Health01 => startHp > 0f ? enemyHp / startHp : 0f;
+    public string BarName => barName;
+    public int BarPriority => 0;
+
     [Header("Jump & Obstacle Settings")]
     [SerializeField] private float jumpForce = 10f;
     [SerializeField] private float jumpCooldown = 0.5f;
@@ -26,6 +35,8 @@ public class EnemyController : MonoBehaviour, IDamageable
     [SerializeField] private Transform handTransform;
     private GameObject spawnedWeapon;
     private float weaponDamage;
+    [Tooltip("Silah atanmamışsa ya da silahın Attack Damage değeri 0 ise bu hasar verilir.")]
+    [SerializeField] private float fallbackDamage = 10f;
 
     [Header("Loot & Gold")]
     [SerializeField, Range(0f, 1f)] private float lootDropChance = 0.25f;
@@ -41,6 +52,12 @@ public class EnemyController : MonoBehaviour, IDamageable
     [Header("Movement Stats")]
     [SerializeField] private float patrolSpeed;
     [SerializeField] private float chaseSpeed;
+
+    [Header("Tempo (hız ayarı)")]
+    [Tooltip("1 = eski hız. Saldırı cooldown'ı bu değere bölünür, saldırı sırasında animasyon bu kadar hızlı oynar.")]
+    [SerializeField, Range(0.5f, 3f)] private float attackTempo = 1.5f;
+    [Tooltip("Kovalama hız çarpanı (animasyon da aynı oranda hızlanır). Devriye etkilenmez.")]
+    [SerializeField, Range(0.5f, 2f)] private float moveTempo = 1.25f;
     private bool facingRight = false;
 
     [Header("Patrol Settings")]
@@ -56,10 +73,27 @@ public class EnemyController : MonoBehaviour, IDamageable
     [Tooltip("Animator'daki Trigger parametresinin adı, birebir aynı olmalı")]
     [SerializeField] private string attackTrigger = "Attack";
     [SerializeField] private string damageTrigger = "Damage";
+    [SerializeField] private string dieTrigger = "Die";
     [SerializeField] private float destroyDelay = 0.5f;
     private bool hasVelocityParam;
+    private string velocityName;
+    private AnimatorControllerParameterType velocityType;
     private bool hasDamageParam;
     private bool hasAttackParam;
+    private bool hasDieParam;
+
+    [Header("Ses")]
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField, Range(0f, 1f)] private float sfxVolume = 1f;
+    [SerializeField] private AudioClip alertClip;
+    [SerializeField] private AudioClip footstepClip;
+    [SerializeField] private float stepDistance = 0.9f;
+    [SerializeField] private AudioClip jumpClip;
+    [SerializeField] private AudioClip hurtClip;
+    [SerializeField] private AudioClip deathClip;
+    [SerializeField] private AudioClip attackClip;
+    [SerializeField] private AudioClip hitClip;
+    private float nextStepTime;
 
     [Header("Patrol")]
     [SerializeField] private float timeToTurn = 3f;
@@ -78,10 +112,16 @@ public class EnemyController : MonoBehaviour, IDamageable
     private void Awake()
     {
         currentState = State.idle;
+        startHp = enemyHp;
         rb = GetComponent<Rigidbody2D>();
         allEnemies.Add(gameObject);
+        EnemyHealthBar.Register(this);
 
         if (animator == null) animator = GetComponentInChildren<Animator>();
+
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
     }
 
     private void Start()
@@ -129,6 +169,7 @@ public class EnemyController : MonoBehaviour, IDamageable
 
         rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
         nextJumpTime = Time.time + jumpCooldown;
+        PlaySound(jumpClip);
     }
 
     private void MakeHeldModelInert(GameObject model)
@@ -138,24 +179,101 @@ public class EnemyController : MonoBehaviour, IDamageable
         foreach (var body in model.GetComponentsInChildren<Rigidbody2D>(true)) body.simulated = false;
     }
 
+    private static bool IsMoveType(AnimatorControllerParameterType t)
+    {
+        return t == AnimatorControllerParameterType.Float || t == AnimatorControllerParameterType.Bool;
+    }
+
     private void ValidateAnimator()
     {
-        if (animator == null) return;
-        if (animator.runtimeAnimatorController == null) return;
+        if (animator == null || animator.runtimeAnimatorController == null)
+        {
+            Debug.LogWarning($"{name}: Animator ya da Animator Controller atanmamış, animasyonlar çalışmaz.", this);
+            return;
+        }
 
         var found = new StringBuilder();
         foreach (var p in animator.parameters)
         {
             found.Append($"'{p.name}' ({p.type})  ");
-            if (p.name == velocityParam && p.type == AnimatorControllerParameterType.Float) hasVelocityParam = true;
+            if (p.name == velocityParam && IsMoveType(p.type))
+            {
+                velocityName = p.name;
+                velocityType = p.type;
+                hasVelocityParam = true;
+            }
             if (p.name == attackTrigger && p.type == AnimatorControllerParameterType.Trigger) hasAttackParam = true;
             if (p.name == damageTrigger && p.type == AnimatorControllerParameterType.Trigger) hasDamageParam = true;
+            if (p.name == dieTrigger && p.type == AnimatorControllerParameterType.Trigger) hasDieParam = true;
         }
+
+        // Yazılan isim Animator'daki ile tutmuyorsa yürüme/koşma ile ilgili bir parametre aranır
+        if (!hasVelocityParam)
+        {
+            foreach (var p in animator.parameters)
+            {
+                if (!IsMoveType(p.type)) continue;
+
+                string n = p.name.ToLowerInvariant();
+                if (n.Contains("vel") || n.Contains("speed") || n.Contains("walk") || n.Contains("run") || n.Contains("move"))
+                {
+                    velocityName = p.name;
+                    velocityType = p.type;
+                    hasVelocityParam = true;
+                    Debug.LogWarning($"{name}: '{velocityParam}' parametresi yok, '{p.name}' kullanılıyor. Inspector'daki Velocity Param adını düzeltirsen bu uyarı kalkar.", this);
+                    break;
+                }
+            }
+        }
+
+        if (!hasVelocityParam)
+            Debug.LogWarning($"{name}: Yürüme için Float/Bool parametre bulunamadı ('{velocityParam}' aranıyor). Animator'daki parametreler: {found}", this);
+    }
+
+    void PlaySound(AudioClip clip)
+    {
+        if (clip != null && audioSource != null) audioSource.PlayOneShot(clip, sfxVolume);
+    }
+
+    // Adım sesi: hız arttıkça adımlar sıklaşır
+    void PlayFootstep(float speed)
+    {
+        if (speed <= 0f || Time.time < nextStepTime) return;
+
+        PlaySound(footstepClip);
+        nextStepTime = Time.time + stepDistance / speed;
+    }
+
+    // Düşman yok edilince ses yarıda kesilmesin diye ayrı bir objede çalar
+    void PlayDeathSound()
+    {
+        if (audioSource != null) audioSource.Stop();
+        if (deathClip == null) return;
+
+        GameObject temp = new GameObject("DeathSound");
+        temp.transform.position = transform.position;
+
+        AudioSource source = temp.AddComponent<AudioSource>();
+        if (audioSource != null)
+        {
+            source.outputAudioMixerGroup = audioSource.outputAudioMixerGroup;
+            source.spatialBlend = audioSource.spatialBlend;
+        }
+        source.PlayOneShot(deathClip, sfxVolume);
+        Destroy(temp, deathClip.length);
+    }
+
+    private void SetAnimSpeed(float speed)
+    {
+        if (animator != null && !Mathf.Approximately(animator.speed, speed)) animator.speed = speed;
     }
 
     private void SetVelocityAnim(float value)
     {
-        if (animator != null && hasVelocityParam) animator.SetFloat(velocityParam, value);
+        if (animator == null || !hasVelocityParam) return;
+
+        if (velocityType == AnimatorControllerParameterType.Float) animator.SetFloat(velocityName, value);
+        else animator.SetBool(velocityName, value > 0.1f);
     }
 
     private void Update()
@@ -186,6 +304,7 @@ public class EnemyController : MonoBehaviour, IDamageable
     private void OnDestroy()
     {
         allEnemies.Remove(gameObject);
+        EnemyHealthBar.Unregister(this);
     }
 
     public void TakeDamage(float attackDamage)
@@ -197,6 +316,10 @@ public class EnemyController : MonoBehaviour, IDamageable
         if (enemyHp <= 0)
         {
             Die();
+        }
+        else
+        {
+            PlaySound(hurtClip);
         }
     }
 
@@ -212,7 +335,17 @@ public class EnemyController : MonoBehaviour, IDamageable
             rb.bodyType = RigidbodyType2D.Kinematic;
         }
         SetVelocityAnim(0f);
+        SetAnimSpeed(1f);
 
+        // Bekleyen diğer trigger'lar ölüm animasyonunu bölmesin
+        if (animator != null)
+        {
+            if (hasDamageParam) animator.ResetTrigger(damageTrigger);
+            if (hasAttackParam) animator.ResetTrigger(attackTrigger);
+            if (hasDieParam) animator.SetTrigger(dieTrigger);
+        }
+
+        PlayDeathSound();
         DropLoot();
         Destroy(gameObject, destroyDelay);
     }
@@ -233,7 +366,9 @@ public class EnemyController : MonoBehaviour, IDamageable
 
         float direction = facingRight ? 1f : -1f;
         rb.linearVelocity = new Vector2(direction * patrolSpeed, rb.linearVelocity.y);
+        SetAnimSpeed(1f);
         SetVelocityAnim(Mathf.Abs(rb.linearVelocity.x));
+        if (Mathf.Abs(rb.linearVelocity.y) < 0.1f) PlayFootstep(patrolSpeed);
     }
 
     void Chase()
@@ -241,8 +376,10 @@ public class EnemyController : MonoBehaviour, IDamageable
         FacePlayer();
 
         float direction = facingRight ? 1f : -1f;
-        rb.linearVelocity = new Vector2(direction * chaseSpeed, rb.linearVelocity.y);
+        rb.linearVelocity = new Vector2(direction * chaseSpeed * moveTempo, rb.linearVelocity.y);
+        SetAnimSpeed(moveTempo);
         SetVelocityAnim(Mathf.Abs(rb.linearVelocity.x));
+        if (Mathf.Abs(rb.linearVelocity.y) < 0.1f) PlayFootstep(chaseSpeed * moveTempo);
     }
 
     public void CalculateRange(GameObject equippedWeapon)
@@ -255,21 +392,26 @@ public class EnemyController : MonoBehaviour, IDamageable
             float maxScale = Mathf.Max(filter.transform.lossyScale.x, filter.transform.lossyScale.y, filter.transform.lossyScale.z);
             attackRange = rawLength * maxScale;
         }
+
+        if (attackRange <= 0f)
+            Debug.LogWarning($"{name}: Attack Range 0 kaldı (silah modelinde MeshFilter bulunamadı), düşman hiç saldırmayacak. Silah atanmış ve modelinde MeshFilter olmalı.", this);
     }
 
     void Attack()
     {
-        float dir = player.transform.position.x - gameObject.transform.position.x;
+        float dir = Mathf.Abs(player.transform.position.x - gameObject.transform.position.x);
         rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
         SetVelocityAnim(0f);
+        SetAnimSpeed(attackTempo);
         FacePlayer();
 
         if (Time.time >= nextAt && dir < attackRange)
         {
-            nextAt = Time.time + aCd;
+            nextAt = Time.time + aCd / attackTempo;
             if (animator != null && hasAttackParam)
             {
                 animator.SetTrigger(attackTrigger);
+                PlaySound(attackClip);
             }
         }
     }
@@ -281,8 +423,11 @@ public class EnemyController : MonoBehaviour, IDamageable
             float playerDistance = Vector2.Distance(transform.position, player.position);
             if (playerDistance <= attackRange)
             {
-                if (player.TryGetComponent(out PlayerCombat pCombat))
+                float damage = weaponDamage > 0f ? weaponDamage : fallbackDamage;
+                if (PlayerController.Instance != null)
                 {
+                    PlayerController.Instance.TakeDamage(damage);
+                    PlaySound(hitClip);
                 }
             }
         }
@@ -304,6 +449,7 @@ public class EnemyController : MonoBehaviour, IDamageable
 
     private void StateChanger()
     {
+        State previousState = currentState;
         float playerDistance = Vector2.Distance(transform.position, player.position);
         if (playerDistance <= attackRange)
         {
@@ -317,6 +463,9 @@ public class EnemyController : MonoBehaviour, IDamageable
         {
             currentState = State.idle;
         }
+
+        // Boştayken oyuncuyu ilk fark ettiği an
+        if (previousState == State.idle && currentState != State.idle) PlaySound(alertClip);
     }
 
     private void OnDrawGizmos()

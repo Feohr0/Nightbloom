@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4832b59282b61934481e8a1eaccc2374, type: 3}
+  m_Name: Axe
+  m_EditorClassIdentifier: Assembly-CSharp::Weapon
+  weaponName: Battle Axe
+  weaponIcon: {fileID: 238610733, guid: 5338fb4de82921349b8ffdc3b76dc2a1, type: 3}
+  attackSpeed: 0.2
+  attackDamage: 1.8
+  type: 3
+  VFXclip: {fileID: 27073658620669959, guid: df09dab0883c909408ae7393259c3978, type: 3}
+  dropWeight: 0
+  weaponModel: {fileID: 3164226438050544337, guid: 1848f441954553046baf691a385a92f5, type: 3}
+  buyCost: 0
+  sellCost: 0
+  rarity: 1

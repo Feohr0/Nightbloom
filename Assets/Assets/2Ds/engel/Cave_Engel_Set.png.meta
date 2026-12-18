@@ -1,0 +1,819 @@
+fileFormatVersion: 2
+guid: cf0e4c78b61cc63489e9a77941e8c36c
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -1510694937570180793
+    second: Cave_Engel_Set_0
+  - first:
+      213: -1087709282851646438
+    second: Cave_Engel_Set_1
+  - first:
+      213: 4087557077770546846
+    second: Cave_Engel_Set_2
+  - first:
+      213: 7902747408996092735
+    second: Cave_Engel_Set_3
+  - first:
+      213: -1209248058091289367
+    second: Cave_Engel_Set_4
+  - first:
+      213: -969499693119342173
+    second: Cave_Engel_Set_5
+  - first:
+      213: -3995222142638243682
+    second: Cave_Engel_Set_6
+  - first:
+      213: 3543335445116051734
+    second: Cave_Engel_Set_7
+  - first:
+      213: -6280484845746408163
+    second: Cave_Engel_Set_8
+  - first:
+      213: -9094419853054905743
+    second: Cave_Engel_Set_9
+  - first:
+      213: -8011419780442097072
+    second: Cave_Engel_Set_10
+  - first:
+      213: -997697387937052183
+    second: Cave_Engel_Set_11
+  - first:
+      213: 7237056652726127237
+    second: Cave_Engel_Set_12
+  - first:
+      213: 31450094015283489
+    second: Cave_Engel_Set_13
+  - first:
+      213: -3796451453242652076
+    second: Cave_Engel_Set_14
+  - first:
+      213: -8360034195730359239
+    second: Cave_Engel_Set_15
+  - first:
+      213: 4748684000139997832
+    second: Cave_Engel_Set_16
+  - first:
+      213: 4767196676449220940
+    second: Cave_Engel_Set_17
+  - first:
+      213: -8184456078487266598
+    second: Cave_Engel_Set_18
+  - first:
+      213: 5741433991369585564
+    second: Cave_Engel_Set_19
+  - first:
+      213: 467863116173103919
+    second: Cave_Engel_Set_20
+  - first:
+      213: 1145949557906445824
+    second: Cave_Engel_Set_21
+  - first:
+      213: -9207309269246063568
+    second: Cave_Engel_Set_22
+  - first:
+      213: -6258463527072061617
+    second: Cave_Engel_Set_23
+  - first:
+      213: 9076258019592132217
+    second: Cave_Engel_Set_24
+  - first:
+      213: 227834822000586850
+    second: Cave_Engel_Set_25
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Cave_Engel_Set_0
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 1507
+        width: 204
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 741062255fee80be0800000000000000
+      internalID: -1510694937570180793
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_1
+      rect:
+        serializedVersion: 2
+        x: 574
+        y: 1468
+        width: 152
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a149bb09b2ea7e0f0800000000000000
+      internalID: -1087709282851646438
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_2
+      rect:
+        serializedVersion: 2
+        x: 854
+        y: 1331
+        width: 294
+        height: 258
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9ea5a3618be9b830800000000000000
+      internalID: 4087557077770546846
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_3
+      rect:
+        serializedVersion: 2
+        x: 1255
+        y: 1355
+        width: 269
+        height: 179
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3bc9ded5e23cad60800000000000000
+      internalID: 7902747408996092735
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_4
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 1284
+        width: 249
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e4432c4c43e73fe0800000000000000
+      internalID: -1209248058091289367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_5
+      rect:
+        serializedVersion: 2
+        x: 626
+        y: 1291
+        width: 82
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a975cd6a25ab82f0800000000000000
+      internalID: -969499693119342173
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_6
+      rect:
+        serializedVersion: 2
+        x: 1635
+        y: 1298
+        width: 643
+        height: 173
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e90c54df0ae1e88c0800000000000000
+      internalID: -3995222142638243682
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_7
+      rect:
+        serializedVersion: 2
+        x: 845
+        y: 997
+        width: 294
+        height: 258
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 611613e50d47c2130800000000000000
+      internalID: 3543335445116051734
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_8
+      rect:
+        serializedVersion: 2
+        x: 1258
+        y: 1166
+        width: 235
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d15bf08ee4c37d8a0800000000000000
+      internalID: -6280484845746408163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_9
+      rect:
+        serializedVersion: 2
+        x: 140
+        y: 998
+        width: 307
+        height: 131
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 172f664f3512ac180800000000000000
+      internalID: -9094419853054905743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_10
+      rect:
+        serializedVersion: 2
+        x: 621
+        y: 1096
+        width: 82
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05af530f728b1d090800000000000000
+      internalID: -8011419780442097072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_11
+      rect:
+        serializedVersion: 2
+        x: 1563
+        y: 946
+        width: 717
+        height: 204
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e94daef2877722f0800000000000000
+      internalID: -997697387937052183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_12
+      rect:
+        serializedVersion: 2
+        x: 616
+        y: 909
+        width: 82
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58a4e1d9ea03f6460800000000000000
+      internalID: 7237056652726127237
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_13
+      rect:
+        serializedVersion: 2
+        x: 1263
+        y: 944
+        width: 152
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1210fe1a1bbbf6000800000000000000
+      internalID: 31450094015283489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_14
+      rect:
+        serializedVersion: 2
+        x: 163
+        y: 707
+        width: 267
+        height: 114
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45ac47a848b405bc0800000000000000
+      internalID: -3796451453242652076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_15
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 665
+        width: 82
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93c9f5d31313bfb80800000000000000
+      internalID: -8360034195730359239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_16
+      rect:
+        serializedVersion: 2
+        x: 834
+        y: 645
+        width: 294
+        height: 258
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 882fce240f6b6e140800000000000000
+      internalID: 4748684000139997832
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_17
+      rect:
+        serializedVersion: 2
+        x: 1267
+        y: 683
+        width: 152
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c49bd2a9e1c782240800000000000000
+      internalID: 4767196676449220940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_18
+      rect:
+        serializedVersion: 2
+        x: 1617
+        y: 549
+        width: 626
+        height: 274
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: adadaf94f88fa6e80800000000000000
+      internalID: -8184456078487266598
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_19
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 432
+        width: 233
+        height: 155
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c93ffe4bbcbadaf40800000000000000
+      internalID: 5741433991369585564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_20
+      rect:
+        serializedVersion: 2
+        x: 645
+        y: 360
+        width: 269
+        height: 179
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f23510b760f2e7600800000000000000
+      internalID: 467863116173103919
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_21
+      rect:
+        serializedVersion: 2
+        x: 1033
+        y: 399
+        width: 356
+        height: 155
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00697892d0b37ef00800000000000000
+      internalID: 1145949557906445824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_22
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 78
+        width: 281
+        height: 187
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03c4d658001193080800000000000000
+      internalID: -9207309269246063568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_23
+      rect:
+        serializedVersion: 2
+        x: 646
+        y: 113
+        width: 235
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f47a125b4987529a0800000000000000
+      internalID: -6258463527072061617
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_24
+      rect:
+        serializedVersion: 2
+        x: 1027
+        y: 141
+        width: 356
+        height: 155
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 976549ba49855fd70800000000000000
+      internalID: 9076258019592132217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cave_Engel_Set_25
+      rect:
+        serializedVersion: 2
+        x: 1535
+        y: 166
+        width: 716
+        height: 254
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2603fc0409e692300800000000000000
+      internalID: 227834822000586850
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Cave_Engel_Set_0: -1510694937570180793
+      Cave_Engel_Set_1: -1087709282851646438
+      Cave_Engel_Set_10: -8011419780442097072
+      Cave_Engel_Set_11: -997697387937052183
+      Cave_Engel_Set_12: 7237056652726127237
+      Cave_Engel_Set_13: 31450094015283489
+      Cave_Engel_Set_14: -3796451453242652076
+      Cave_Engel_Set_15: -8360034195730359239
+      Cave_Engel_Set_16: 4748684000139997832
+      Cave_Engel_Set_17: 4767196676449220940
+      Cave_Engel_Set_18: -8184456078487266598
+      Cave_Engel_Set_19: 5741433991369585564
+      Cave_Engel_Set_2: 4087557077770546846
+      Cave_Engel_Set_20: 467863116173103919
+      Cave_Engel_Set_21: 1145949557906445824
+      Cave_Engel_Set_22: -9207309269246063568
+      Cave_Engel_Set_23: -6258463527072061617
+      Cave_Engel_Set_24: 9076258019592132217
+      Cave_Engel_Set_25: 227834822000586850
+      Cave_Engel_Set_3: 7902747408996092735
+      Cave_Engel_Set_4: -1209248058091289367
+      Cave_Engel_Set_5: -969499693119342173
+      Cave_Engel_Set_6: -3995222142638243682
+      Cave_Engel_Set_7: 3543335445116051734
+      Cave_Engel_Set_8: -6280484845746408163
+      Cave_Engel_Set_9: -9094419853054905743
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -126,7 +126,7 @@ Rigidbody2D:
   m_Interpolate: 0
   m_SleepingMode: 1
   m_CollisionDetection: 0
-  m_Constraints: 0
+  m_Constraints: 4
 --- !u!61 &4744828270325819931
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -185,24 +185,34 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9393d7f342fbfcb4d8a8762a7e4073ed, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EliteEnemyController
-  maxHp: 200
-  enrageHpPercent: 0.2
+  barName: "Elit D\xFC\u015Fman"
+  maxHp: 16
+  enrageHpPercent: 0.251
   enrageVfx: {fileID: 0}
+  currentWeapon: {fileID: 11400000, guid: 33061aadac9fa994fbc96950a42757cf, type: 2}
+  handTransform: {fileID: 5725017159641929902}
+  lootDropChance: 0.45
+  minGold: 100
+  maxGold: 170
+  slashVfx: {fileID: 0}
+  spinVfx: {fileID: 0}
+  netCastVfx: {fileID: 298349247696552995, guid: 265fe9a351ab1ea4b9314e779da4d811, type: 3}
+  vfxOffset: {x: 0.8, y: 0.6}
   sightRange: 12
   hearingRange: 4
   memoryTime: 4
-  eyes: {fileID: 0}
+  eyes: {fileID: 8649056141875817731}
   sightBlockLayer:
     serializedVersion: 2
     m_Bits: 512
   patrolSpeed: 2
-  chaseSpeed: 5
+  chaseSpeed: 3
   retreatSpeed: 3.5
   preferredDistance: 3.5
   spacingTolerance: 0.5
   enrageSpeedMultiplier: 1.3
   enrageCooldownMultiplier: 0.7
-  timeToTurn: 3
+  timeToTurn: 5
   groundCheck: {fileID: 3962361032226785315}
   groundCheckRadius: 0.2
   groundLayer:
@@ -218,39 +228,60 @@ MonoBehaviour:
   jumpForce: 10
   jumpCooldown: 0.5
   slashRange: 1.8
-  slashDamage: 12
+  slashDamage: 3
   slashWindup: 0.35
   slashRecovery: 0.45
-  slashCooldown: 1.1
-  lungeMinRange: 3
-  lungeMaxRange: 8
-  lungeDamage: 22
-  lungeTelegraph: 0.6
-  lungeSpeed: 18
-  lungeMaxDistance: 9
-  lungeOvershoot: 1.5
-  lungeHitReach: 1.1
-  lungeRecovery: 0.9
-  lungeCooldown: 4
+  slashCooldown: 1.7
+  spinMinRange: 3
+  spinMaxRange: 8
+  spinDamage: 5
+  spinTelegraph: 0.6
+  spinDuration: 0.9
+  spinSpeed: 9
+  spinHitRadius: 1.5
+  spinRecovery: 0.9
+  spinCooldown: 4
   attackHeight: 1.5
   nettedWindupMultiplier: 0.6
-  netPrefab: {fileID: 0}
+  attackTempo: 1.6
+  moveTempo: 1.25
+  netThrowEnabled: 0
+  netPrefab: {fileID: 8395292196673309246, guid: 095d9a61b1e93cc43a0267dc69c02b0c, type: 3}
+  netOnlyWhenEnraged: 0
   netSpawn: {fileID: 5725017159641929902}
   netCooldown: 7
   netRange: 14
   netMinRange: 2.5
   netWindup: 0.5
   netRecovery: 0.6
+  audioSource: {fileID: 0}
+  sfxVolume: 1
+  alertClip: {fileID: 0}
+  footstepClip: {fileID: 0}
+  jumpClip: {fileID: 0}
+  hurtClip: {fileID: 0}
+  deathClip: {fileID: 0}
+  enrageClip: {fileID: 0}
+  slashClip: {fileID: 0}
+  slashHitClip: {fileID: 0}
+  spinTelegraphClip: {fileID: 0}
+  spinClip: {fileID: 0}
+  spinHitClip: {fileID: 0}
+  netWindupClip: {fileID: 0}
+  netThrowClip: {fileID: 0}
+  stepDistance: 1
   sprite: {fileID: 0}
   slashTelegraphColor: {r: 1, g: 0.85, b: 0.3, a: 1}
-  lungeTelegraphColor: {r: 1, g: 0.3, b: 0.3, a: 1}
+  spinTelegraphColor: {r: 1, g: 0.3, b: 0.3, a: 1}
   netTelegraphColor: {r: 0.5, g: 0.6, b: 1, a: 1}
   animator: {fileID: 7712515215003885388}
   velocityParam: Velocity
   slashTrigger: Slash
-  lungeTrigger: Lunge
+  spinTrigger: Spin
   netTrigger: Throw
+  damageTrigger: Damage
   dieTrigger: Die
+  destroyDelay: 0.5
   currentState: 0
 --- !u!1 &9188184831328813907
 GameObject:
@@ -378,5 +409,10 @@ Animator:
 --- !u!4 &5725017159641929902 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6888806815857526915, guid: 9d72a151c109747488d27409299e0a5a, type: 3}
+  m_PrefabInstance: {fileID: 1218977460662784045}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8649056141875817731 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -1662616379218952914, guid: 9d72a151c109747488d27409299e0a5a, type: 3}
   m_PrefabInstance: {fileID: 1218977460662784045}
   m_PrefabAsset: {fileID: 0}

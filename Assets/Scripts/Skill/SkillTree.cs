@@ -42,10 +42,10 @@ public class SkillEntry
 [RequireComponent(typeof(PlayerController))]
 public class SkillTree : MonoBehaviour
 {
-    [SerializeField] int skillPoints = 0;
-    [SerializeField] List<SkillEntry> entries = new List<SkillEntry>();
+    [SerializeField] public int skillPoints = 0;
+    [SerializeField] public List<SkillEntry> entries = new List<SkillEntry>();
 
-    readonly HashSet<Skills> unlocked = new HashSet<Skills>();
+    public readonly HashSet<Skills> unlocked = new HashSet<Skills>();
     readonly Dictionary<Skills, float> nextUseTime = new Dictionary<Skills, float>();
     PlayerController player;
 
@@ -126,5 +126,10 @@ public class SkillTree : MonoBehaviour
             player.anim.SetTrigger(skill.animTrigger);
 
         return true;
+    }
+
+    public void NotifyChanged()
+    {
+        OnChanged?.Invoke();
     }
 }

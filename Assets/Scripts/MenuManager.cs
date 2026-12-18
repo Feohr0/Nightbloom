@@ -5,9 +5,14 @@ public class MenuManager : MonoBehaviour
 {
    public void StartGame()
     {
-        SceneManager.GetSceneByBuildIndex(1);
+        SceneManager.LoadScene("Tutorial");
     }
 
+    public void NewGame()
+    {
+        PlayerPrefs.DeleteAll();
+        SceneManager.LoadScene("Tutorial");
+    }
     public void Settings()
     {
 

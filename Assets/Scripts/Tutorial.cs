@@ -1,28 +1,29 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.PlayerLoop;
 
-public class Tutoraial : MonoBehaviour
+public class Tutorial : MonoBehaviour
 {
     [SerializeField] GameObject controlPanel;
-    
+    [SerializeField] float showTime = 10f;
+
     void Start()
     {
-        if (controlPanel != null && !controlPanel.activeSelf)
-        {
-            controlPanel.SetActive(true);
-        }
-    }
+        if (controlPanel == null) return;
 
-    private void Update()
-    {
+        controlPanel.SetActive(true);
         StartCoroutine(ShowOff());
     }
 
     IEnumerator ShowOff()
     {
-        yield return new WaitForSeconds(10f);
-        controlPanel.SetActive(!controlPanel.activeSelf);
+        yield return new WaitForSeconds(showTime);
+        controlPanel.SetActive(false);
     }
 
+    /// <summary>IslandManager ilk adadan sonra çağırır.</summary>
+    public void Remove()
+    {
+        if (controlPanel != null) controlPanel.SetActive(false);
+        Destroy(this);
+    }
 }

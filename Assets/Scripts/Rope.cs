@@ -56,6 +56,8 @@ public class Rope : MonoBehaviour
     [Header("Animator (oyuncunun Animator'ı)")]
     [Tooltip("Tutunurken atılan Trigger. Climb animasyonu loop olsa bile ilk karede dondurulur.")]
     [SerializeField] string climbTrigger = "Climb";
+    [Tooltip("Tutunurken atılan Swing Trigger'ı. Animator'da varsa Swing animasyonu normal oynar (Climb tetiklenmez ve dondurulmaz). Boş bırakırsan ya da Animator'da yoksa eski Climb davranışı kullanılır.")]
+    [SerializeField] string swingTrigger = "Swing";
     [Tooltip("Opsiyonel Bool: tutunurken true, bırakınca false (Climb'den çıkış geçişi için kullanışlı). Animator'da yoksa yok sayılır.")]
     [SerializeField] string ropeBoolParam = "OnRope";
 
@@ -92,7 +94,13 @@ public class Rope : MonoBehaviour
     }
 
     // ---------------- Kurulum ----------------
+    public Vector2 PivotPoint => Pivot;
+    public Vector2 TipPoint => PointAt(length);
+    public float AngularVelocity => angVel;
 
+    public bool IsAttached => attached;
+    public Vector2 GripPoint => PointAt(effLen);
+    public float GripLength => effLen;
     // Script objeye eklenince sprite'a uygun bir trigger collider otomatik oluşturulur
     void Reset()
     {
@@ -112,13 +120,24 @@ public class Rope : MonoBehaviour
         grabTrigger = box;
     }
 
-    void Awake()
+    void Start()
     {
-        if (ropeSprite == null) ropeSprite = GetComponent<SpriteRenderer>();
-        if (ropeSprite == null) ropeSprite = GetComponentInChildren<SpriteRenderer>();
         if (ropeSprite == null || ropeSprite.sprite == null)
         {
-            Debug.LogError("Rope: SpriteRenderer ya da sprite yok.", this);
+            foreach (var sr in GetComponentsInChildren<SpriteRenderer>())
+            {
+                if (sr.sprite != null)
+                {
+                    ropeSprite = sr;
+                    break;
+                }
+            }
+        }
+
+        if (ropeSprite == null || ropeSprite.sprite == null)
+        {
+            string durum = ropeSprite == null ? "SpriteRenderer bulunamadı" : $"'{ropeSprite.name}' üzerindeki Sprite alanı boş";
+            Debug.LogError($"Rope ({name}): {durum}", this);
             enabled = false;
             return;
         }
@@ -400,6 +419,14 @@ public class Rope : MonoBehaviour
 
         if (HasParam(ropeBoolParam)) anim.SetBool(ropeBoolParam, true);
 
+        // Swing trigger'ı varsa tutunurken o tetiklenir; Swing animasyonu dondurulmadan normal oynar
+        if (HasParam(swingTrigger))
+        {
+            anim.ResetTrigger(swingTrigger);
+            anim.SetTrigger(swingTrigger);
+            return;
+        }
+
         if (HasParam(climbTrigger))
         {
             anim.ResetTrigger(climbTrigger);
@@ -449,6 +476,7 @@ public class Rope : MonoBehaviour
         if (anim == null) return;
 
         anim.speed = prevAnimSpeed;
+        if (HasParam(swingTrigger)) anim.ResetTrigger(swingTrigger);   // bekleyen tetik, bıraktıktan sonra tekrar oynamasın
         if (HasParam(ropeBoolParam)) anim.SetBool(ropeBoolParam, false);
     }
 

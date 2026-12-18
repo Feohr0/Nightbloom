@@ -7,7 +7,7 @@ using UnityEngine.Events;
 /// Space'e art arda basarak (spam) kurtulunur; her basış oyuncuyu yukarı çıkarır.
 ///  - Batma değeri (sink) 0..1: oyuncu girdiğinde startSink'ten başlar, zamanla artar (batar), Space ile azalır.
 ///  - sink 0'a inerse: kurtulur, kenara doğru fırlatılır (reenterDelay boyunca tekrar yakalanmaz).
-///  - sink 1'e çıkarsa: boğulur, drownDamage kadar hasar alır ve yine dışarı atılır.
+///  - sink 1'e çıkarsa: boğulur, ölür ve son kayıttan yeniden doğar (IslandManager.RespawnFromSave).
 /// Batarken oyuncunun hareket/saldırı girdisi kilitlidir, sadece Space dinlenir.
 ///
 /// Kurulum: Bu objede Collider2D olmalı ve Is Trigger açık olmalı (Reset sırasında otomatik açılır).
@@ -37,9 +37,6 @@ public class Swamp : MonoBehaviour
     [SerializeField] Vector2 exitSpeed = new Vector2(6f, 8f);
     [SerializeField] float exitControlLock = 0.4f;         // fırlatıldıktan sonra kontrolün kapalı kalacağı süre
     [SerializeField] float reenterDelay = 1f;              // çıktıktan sonra tekrar yakalanmama süresi
-
-    [Header("Boğulma")]
-    [SerializeField] float drownDamage = 30f;
 
     [Header("Animator (opsiyonel, oyuncunun Animator'ı)")]
     [Tooltip("Batarken true, çıkınca false olan Bool. Animator'da yoksa yok sayılır.")]
@@ -199,10 +196,21 @@ public class Swamp : MonoBehaviour
 
     void Drown()
     {
-        if (PlayerController.Instance != null) PlayerController.Instance.TakeDamage(drownDamage);
-
-        ReleasePlayer(true);
         onDrowned?.Invoke();
+
+        IslandManager islands = IslandManager.Instance;
+        if (islands == null)
+        {
+            Debug.LogWarning("Swamp: Sahnede IslandManager yok, kayıttan doğulamıyor.", this);
+            ReleasePlayer(true);
+            return;
+        }
+
+        // Oyuncu batmış ve kilitli kalır; sahne yeniden yüklenince kayıttan doğar
+        stuck = false;
+        immuneUntil = float.MaxValue;
+        player.TakeDamage(player.playerHp);
+        islands.RespawnFromSave();
     }
 
     void ReleasePlayer(bool launch)

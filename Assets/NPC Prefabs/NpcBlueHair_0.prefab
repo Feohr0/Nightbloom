@@ -29,8 +29,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 0.2, y: 0.2, z: 0.2}
+  m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -154,9 +154,9 @@ MonoBehaviour:
   anchor: {fileID: 7255692954030181438}
   heightOffset: 1
   interactKey: 19
-  dungeonTalk: The pirates on the island are using old fleet dungeon as slave prison.Be
-    careful to encounter them.
-  panelSprite: {fileID: 0}
+  dungeonTalk: The pirates  are using an old fleet dungeon as slave prison.Be careful
+    to encounter them.You could end up in there.
+  panelSprite: {fileID: 21300000, guid: e9caea2fceefbb64b886a876b17785cf, type: 3}
   panelColor: {r: 1, g: 1, b: 1, a: 1}
   sliced: 1
   padding: {x: 0.35, y: 0.25}

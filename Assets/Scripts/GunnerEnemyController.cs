@@ -2,8 +2,16 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class GunnerEnemyController : MonoBehaviour, IDamageable
+public class GunnerEnemyController : MonoBehaviour, IDamageable, IHealthBarTarget
 {
+    [Header("Can Barı")]
+    [SerializeField] string barName = "Silahşor";
+
+    public bool IsTargetingPlayer => !isDead && currentState != State.Patrol;
+    public float Health01 => maxHp > 0f ? hp / maxHp : 0f;
+    public string BarName => barName;
+    public int BarPriority => 0;
+
     public enum State { Patrol, Chase, Attack }
     public State currentState;
 
@@ -14,8 +22,8 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
     [Tooltip("Tabanca modeli (prefab). Weapon class'ı kullanılmaz; hasar ve şarjör süresi aşağıdaki Bullet Damage / Reload Time alanlarından gelir.")]
     [SerializeField] GameObject weaponModel;
     [SerializeField] Transform handTransform;
-    [Tooltip("Model prefab'ının içinde namlu ucunu işaret eden boş child'ın adı. Bulunursa mermi oradan çıkar.")]
-    [SerializeField] string muzzleChildName = "Muzzle";
+    [Tooltip("Model prefab'ının içinde namlu ucunu işaret eden boş child'ın adı (büyük/küçük harf fark etmez). Bulunamazsa Muzzle, Fire, FirePoint, MuzzlePoint adları da denenir. Bulunursa mermi oradan çıkar.")]
+    [SerializeField] string muzzleChildName = "Fire";
     GameObject spawnedWeapon;
     Transform modelMuzzle;
 
@@ -56,6 +64,12 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
     [SerializeField] float meleeRange = 1.6f;
     [SerializeField] float attackHeight = 1.5f;
 
+    [Header("Tempo (hız ayarı)")]
+    [Tooltip("1 = eski hız. Ateş öncesi bekleme, şarjör (reload), takla, kabza süreleri ve cooldown'lar bu değere bölünür; saldırı animasyonları bu kadar hızlı oynar.")]
+    [SerializeField, Range(0.5f, 3f)] float attackTempo = 1.5f;
+    [Tooltip("Kovalama / geri çekilme hız çarpanı (devriye etkilenmez).")]
+    [SerializeField, Range(0.5f, 2f)] float moveTempo = 1.25f;
+
     [Header("Saldırı 1 - Tabanca")]
     [SerializeField] PistolBullet bulletPrefab;
     [SerializeField] Transform muzzle;
@@ -65,8 +79,6 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
     [SerializeField] float bulletSpeed = 14f;
     [SerializeField] float bulletLifetime = 2.5f;
     [SerializeField] float shotWindup = 0.5f;
-    [SerializeField] int burstCount = 3;
-    [SerializeField] float burstInterval = 0.18f;
     [SerializeField] float reloadTime = 2.5f;
     [SerializeField, Range(0f, 1f)] float aimLead = 0.8f;
     [SerializeField, Range(0f, 10f)] float spreadAngle = 3f;
@@ -75,6 +87,8 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
     [SerializeField] bool rollBeforeShoot = true;
     [SerializeField] float rollDistance = 3f;
     [SerializeField] float rollDuration = 0.6f;
+    [Tooltip("Arkada duvar/uçurum yüzünden takla mesafesi kısalırsa, bundan kısaysa takla atılmaz.")]
+    [SerializeField] float minRollDistance = 1f;
     [Tooltip("Kapalıysa kod karakteri hareket ettirmez (animasyon taşıyorsa). Sadece zamanlama ve yön yönetilir.")]
     [SerializeField] bool moveWithCode = true;
 
@@ -89,10 +103,32 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
     [SerializeField] GameObject shootVfx;
     [SerializeField] GameObject whipVfx;
 
+    [Header("Ses")]
+    [SerializeField] AudioSource audioSource;
+    [SerializeField, Range(0f, 1f)] float sfxVolume = 1f;
+    [SerializeField] AudioClip alertClip;
+    [SerializeField] AudioClip footstepClip;
+    [SerializeField] float stepDistance = 0.9f;
+    [SerializeField] AudioClip jumpClip;
+    [SerializeField] AudioClip hurtClip;
+    [SerializeField] AudioClip deathClip;
+    [SerializeField] AudioClip aimClip;
+    [SerializeField] AudioClip shootClip;
+    [SerializeField] AudioClip reloadClip;
+    [SerializeField] AudioClip rollClip;
+    [SerializeField] AudioClip whipSwingClip;
+    [SerializeField] AudioClip whipHitClip;
+
     [Header("Telegraph Renkleri (opsiyonel)")]
     [SerializeField] SpriteRenderer sprite;
     [SerializeField] Color shootTelegraphColor = new Color(1f, 0.85f, 0.3f);
     [SerializeField] Color whipTelegraphColor = new Color(1f, 0.3f, 0.3f);
+
+    [Header("Hasar Tepkisi")]
+    [Tooltip("İki hasar animasyonu arasındaki en az süre (sn). Sürekli vurulunca düşman hasar animasyonunda donup kalmasın. Can yine her vuruşta düşer.")]
+    [SerializeField] float hurtReactionCooldown = 0.5f;
+    [Tooltip("Açıksa ateş/kabza/takla sırasında hasar animasyonu oynatılmaz, saldırı bölünmez. Can yine düşer.")]
+    [SerializeField] bool noHurtReactionWhileAttacking = true;
 
     [Header("Animator")]
     [SerializeField] Animator animator;
@@ -101,6 +137,7 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
     [SerializeField] string whipTrigger = "Whip";
     [SerializeField] string rollTrigger = "Roll";
     [SerializeField] string damageTrigger = "Damage";
+    [SerializeField] string dieTrigger = "Die";
     [SerializeField] float destroyDelay = 0.5f;
 
     Rigidbody2D rb;
@@ -124,6 +161,13 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
     float nextJumpTime;
     float nextShootTime;
     float nextMeleeTime;
+    float nextStepTime;
+    float nextHurtReactionTime;
+    int defaultStateHash;
+    bool warnedNoBullet;
+    bool warnedNoLineOfSight;
+
+    static readonly string[] muzzleFallbackNames = { "Muzzle", "Fire", "FirePoint", "MuzzlePoint" };
 
     float FacingSign => facingRight ? 1f : -1f;
 
@@ -135,7 +179,12 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
         if (sprite == null) sprite = GetComponentInChildren<SpriteRenderer>();
         if (sprite != null) baseColor = sprite.color;
 
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+
         EnemyController.allEnemies.Add(gameObject);
+        EnemyHealthBar.Register(this);
     }
 
     void Start()
@@ -144,12 +193,19 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
         EquipWeapon();
 
         if (animator != null && animator.runtimeAnimatorController != null)
+        {
             foreach (var p in animator.parameters) animParams.Add(p.name);
+
+            // Başlangıç (genelde Idle/yürüme) state'i; hasar/saldırı animasyonu takılırsa buraya dönülür
+            animator.Update(0f);
+            defaultStateHash = animator.GetCurrentAnimatorStateInfo(0).fullPathHash;
+        }
     }
 
     void OnDestroy()
     {
         EnemyController.allEnemies.Remove(gameObject);
+        EnemyHealthBar.Unregister(this);
     }
 
     void CachePlayer()
@@ -163,6 +219,8 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
     void Update()
     {
         if (isDead) return;
+
+        RecoverStuckAnimation();
 
         if (player == null)
         {
@@ -195,19 +253,38 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
 
         MakeHeldModelInert(spawnedWeapon);
 
-        // Namlu, modelin içindeki "Muzzle" child'ıdır; model değişince namlu da onunla değişir
-        modelMuzzle = null;
+        // Namlu, modelin içindeki child'dır (ör. "Fire"); model değişince namlu da onunla değişir
+        modelMuzzle = FindMuzzle(spawnedWeapon);
+
+        if (modelMuzzle == null)
+        {
+            var names = new List<string>();
+            foreach (Transform t in spawnedWeapon.GetComponentsInChildren<Transform>(true))
+                if (t != spawnedWeapon.transform) names.Add(t.name);
+
+            Debug.LogWarning($"GunnerEnemyController: Silah modelinde namlu child'ı bulunamadı (aranan: '{muzzleChildName}'). Mermi yedek konumdan çıkacak. Modelin child'ları: [{string.Join(", ", names)}]", this);
+        }
+    }
+
+    // Önce Inspector'daki ad, bulunamazsa yaygın namlu adları aranır; büyük/küçük harf ve baştaki/sondaki boşluk önemsenmez
+    Transform FindMuzzle(GameObject model)
+    {
+        Transform[] all = model.GetComponentsInChildren<Transform>(true);
+
         if (!string.IsNullOrEmpty(muzzleChildName))
         {
-            foreach (Transform t in spawnedWeapon.GetComponentsInChildren<Transform>(true))
-            {
-                if (t.name == muzzleChildName)
-                {
-                    modelMuzzle = t;
-                    break;
-                }
-            }
+            string wanted = muzzleChildName.Trim();
+            foreach (Transform t in all)
+                if (t != model.transform && string.Equals(t.name.Trim(), wanted, System.StringComparison.OrdinalIgnoreCase))
+                    return t;
         }
+
+        foreach (string candidate in muzzleFallbackNames)
+            foreach (Transform t in all)
+                if (t != model.transform && string.Equals(t.name.Trim(), candidate, System.StringComparison.OrdinalIgnoreCase))
+                    return t;
+
+        return null;
     }
 
     void MakeHeldModelInert(GameObject model)
@@ -256,6 +333,9 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
             return;
         }
 
+        // Devriyedeyken oyuncuyu ilk fark ettiği an
+        if (currentState == State.Patrol) PlaySound(alertClip);
+
         float range = currentState == State.Attack ? shootRange + 1.5f : shootRange;
 
         if (seesPlayer && HorizontalDistance() <= range) currentState = State.Attack;
@@ -298,7 +378,7 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
         FaceDirection(dir > 0f);
 
         bool playerBelow = player.transform.position.y < transform.position.y - 1.5f;
-        MoveHorizontal(dir, chaseSpeed, !playerBelow);
+        MoveHorizontal(dir, chaseSpeed * moveTempo, !playerBelow);
     }
 
     void Attack()
@@ -322,7 +402,7 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
 
             if (CanMove(-toPlayer))
             {
-                MoveHorizontal(-toPlayer, retreatSpeed, true);
+                MoveHorizontal(-toPlayer, retreatSpeed * moveTempo, true);
                 return;
             }
 
@@ -336,16 +416,21 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
             return;
         }
 
-        if (shootReady && dx <= shootRange && HasLineOfSight())
+        if (shootReady && dx <= shootRange)
         {
-            StartCoroutine(ShootRoutine());
-            return;
+            if (HasLineOfSight())
+            {
+                StartCoroutine(ShootRoutine());
+                return;
+            }
+
+            WarnNoLineOfSight();
         }
 
         if (dx < preferredDistance - spacingTolerance && CanMove(-toPlayer))
-            MoveHorizontal(-toPlayer, retreatSpeed, true);
+            MoveHorizontal(-toPlayer, retreatSpeed * moveTempo, true);
         else if (dx > preferredDistance + spacingTolerance)
-            MoveHorizontal(toPlayer, chaseSpeed * 0.7f, true);
+            MoveHorizontal(toPlayer, chaseSpeed * 0.7f * moveTempo, true);
         else
             Stop();
     }
@@ -353,39 +438,52 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
     IEnumerator ShootRoutine()
     {
         busy = true;
+        SetAnimSpeed(attackTempo);
         Stop();
 
-        // Ateşten önce oyuncudan uzağa geri takla atar, sonra tekrar oyuncuya dönüp ateş eder
+        // Ateşten önce oyuncuya dönük kalarak oyuncudan uzağa geri takla atar, sonra ateş eder
         float rollDir = -DirToPlayer();
-        if (CanRollBack(rollDir))
-            yield return RollBackRoutine(rollDir);
+        float rollDist = GetRollDistance(rollDir, out string rollBlocker);
+        if (rollDist > 0f) yield return RollBackRoutine(rollDir, rollDist);
+        else WarnNoRoll(rollBlocker);
 
         FacePlayer();
         Trigger(shootTrigger);
         SetTint(shootTelegraphColor);
+        PlaySound(aimClip);
 
-        yield return Wait(shotWindup, true);
+        yield return Wait(shotWindup / attackTempo, true);
         ResetTint();
 
-        for (int i = 0; i < burstCount; i++)
+        // Her seferinde tek mermi
+        if (HasLineOfSight())
         {
-            if (!HasLineOfSight()) break;
-
             FacePlayer();
             FireBullet();
-
-            if (i < burstCount - 1)
-                yield return Wait(burstInterval, true);
+        }
+        else
+        {
+            WarnNoLineOfSight();
         }
 
-        nextShootTime = Time.time + reloadTime;
-        yield return Wait(0.3f, false);
+        nextShootTime = Time.time + reloadTime / attackTempo;
+        yield return Wait(0.3f / attackTempo, false);
+        PlaySound(reloadClip);
+        SetAnimSpeed(1f);
         busy = false;
     }
 
     void FireBullet()
     {
-        if (bulletPrefab == null) return;
+        if (bulletPrefab == null)
+        {
+            if (!warnedNoBullet)
+            {
+                warnedNoBullet = true;
+                Debug.LogWarning("GunnerEnemyController: Bullet Prefab atanmamış. Sahnedeki/spawn edilen düşman objesinin Inspector'ında boş olabilir.", this);
+            }
+            return;
+        }
 
         Vector2 origin = MuzzlePos();
         Vector2 target = PlayerCenter();
@@ -404,46 +502,117 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
         bullet.Init(dir, bulletSpeed, bulletDamage, bulletLifetime, bulletMask);
 
         VFXManager.Play(shootVfx, origin, FacingSign);
+        PlaySound(shootClip);
     }
 
-    bool CanRollBack(float dir)
+    // Mermi hiç çıkmıyorsa en sık sebep: namludan oyuncuya giden çizgi bir şeye çarpıyor
+    void WarnNoLineOfSight()
     {
-        if (!rollBeforeShoot || !IsGrounded()) return false;
+        if (warnedNoLineOfSight) return;
+        warnedNoLineOfSight = true;
 
-        // Taklayla uzaklaşınca oyuncu atış menzilinin dışında kalmasın
-        if (HorizontalDistance() + rollDistance > shootRange) return false;
+        Vector2 from = MuzzlePos();
+        RaycastHit2D hit = Physics2D.Linecast(from, PlayerCenter(), sightBlockLayer);
+        string blocker = hit.collider != null ? hit.collider.name : "?";
 
-        // Arkada duvar var mı
-        Vector2 chest = (Vector2)transform.position + Vector2.up * 0.5f;
-        if (Physics2D.Raycast(chest, Vector2.right * dir, rollDistance + 0.3f, obstacleLayer).collider != null)
-            return false;
+        Debug.LogWarning($"GunnerEnemyController: Ateş edilemiyor. Namlu ({from}) ile oyuncu arasındaki çizgi '{blocker}' tarafından engelleniyor. Namlu zemin/duvarın içinde kalıyor ya da Sight Block Layer'da düşmanın/oyuncunun kendi layer'ı seçili olabilir.", this);
+    }
 
-        // Yol boyunca (yarı ve son nokta) zemin var mı: uçurumdan yuvarlanmasın
-        for (int i = 1; i <= 2; i++)
+    // Takla mesafesi: duvar ya da uçurum varsa taklayı iptal etmek yerine mesafe kısaltılır.
+    // Çok kısalırsa (minRollDistance altı) 0 döner ve nedeni blocker'a yazılır.
+    float GetRollDistance(float dir, out string blocker)
+    {
+        blocker = null;
+
+        if (!rollBeforeShoot)
         {
-            Vector2 point = (Vector2)transform.position + new Vector2(dir * rollDistance * (i / 2f), 0.5f);
-            if (Physics2D.Raycast(point, Vector2.down, 0.5f + maxDropHeight, groundLayer).collider == null)
-                return false;
+            blocker = "Roll Before Shoot kapalı.";
+            return 0f;
         }
 
-        return true;
+        float limit = rollDistance;
+        Vector2 chest = (Vector2)transform.position + Vector2.up * 0.5f;
+
+        // Arkadaki duvar (düşmanın kendi collider'ı sayılmaz)
+        float wallDist = DistanceToObstacle(chest, dir, rollDistance + 0.3f);
+        if (wallDist >= 0f)
+        {
+            limit = Mathf.Min(limit, wallDist - 0.3f);
+            blocker = "Arkada duvar/engel var (Obstacle Layer).";
+        }
+
+        // Taklayla oyuncu görüş alanının dışına çıkmasın (mermi menzili uzun olduğu için atış menzili aranmaz)
+        float sightLimit = sightRange - HorizontalDistance();
+        if (sightLimit < limit)
+        {
+            limit = sightLimit;
+            blocker = "Takla sonrası oyuncu Sight Range dışında kalırdı.";
+        }
+
+        // Uçurumdan yuvarlanmasın: yol boyunca 0.25'lik adımlarla zemin aranır, zemin biterse orada durulur
+        const float step = 0.25f;
+        float safe = 0f;
+        for (float d = step; d <= limit + 0.001f; d += step)
+        {
+            Vector2 point = chest + new Vector2(dir * d, 0f);
+            if (Physics2D.Raycast(point, Vector2.down, 0.5f + maxDropHeight, groundLayer).collider == null)
+            {
+                blocker = "Takla yolunda zemin yok (uçurum) ya da Ground Layer boş.";
+                break;
+            }
+            safe = d;
+        }
+
+        if (safe < minRollDistance)
+        {
+            if (blocker == null) blocker = "Takla mesafesi çok kısa.";
+            blocker += $" (hesaplanan güvenli mesafe: {safe:F2}, gereken en az: {minRollDistance:F2})";
+            return 0f;
+        }
+
+        blocker = null;
+        return safe;
     }
 
-    IEnumerator RollBackRoutine(float dir)
+    // Verilen yönde ilk engelin uzaklığı (düşmanın kendi collider'ları atlanır); engel yoksa -1
+    float DistanceToObstacle(Vector2 origin, float dir, float maxDistance)
+    {
+        RaycastHit2D[] hits = Physics2D.RaycastAll(origin, Vector2.right * dir, maxDistance, obstacleLayer);
+        foreach (RaycastHit2D h in hits)
+        {
+            if (h.collider == null || h.collider.transform.IsChildOf(transform)) continue;
+            return h.distance;
+        }
+        return -1f;
+    }
+
+    bool warnedNoRoll;
+
+    void WarnNoRoll(string reason)
+    {
+        if (warnedNoRoll) return;
+        warnedNoRoll = true;
+        Debug.LogWarning($"GunnerEnemyController: Geri takla atılmadı. {reason}", this);
+    }
+
+    IEnumerator RollBackRoutine(float dir, float distance)
     {
         isRolling = true;
 
-        FaceDirection(dir > 0f);   // takla yönüne döner (oyuncuya sırtı dönük)
+        FacePlayer();   // dönmez: oyuncuya bakarken geriye doğru takla atar (hareket yönü dir ile belirlenir)
         Trigger(rollTrigger);
+        PlaySound(rollClip);
 
-        float speed = rollDistance / Mathf.Max(0.01f, rollDuration);
+        float dur = Mathf.Max(0.01f, rollDuration / attackTempo);
+        float speed = distance / dur;   // mesafe aynı kalır, daha hızlı gider
         float t = 0f;
 
-        while (t < rollDuration)
+        while (t < dur)
         {
             if (moveWithCode)
             {
-                float vx = IsWallAhead(dir) ? 0f : dir * speed;   // duvara çarparsa durur
+                bool wallAhead = DistanceToObstacle((Vector2)transform.position + Vector2.up * 0.5f, dir, obstacleRayDistance) >= 0f;
+                float vx = wallAhead ? 0f : dir * speed;   // duvara çarparsa durur (kendi collider'ı duvar sayılmaz)
                 rb.linearVelocity = new Vector2(vx, rb.linearVelocity.y);
                 SetVelocityAnim(0f);
             }
@@ -458,31 +627,36 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
 
         Stop();
         isRolling = false;
-        FacePlayer();   // tekrar oyuncuya döner
+        FacePlayer();
     }
 
     IEnumerator WhipRoutine()
     {
         busy = true;
+        SetAnimSpeed(attackTempo);
         Stop();
         FacePlayer();
         Trigger(whipTrigger);
         SetTint(whipTelegraphColor);
 
-        yield return Wait(meleeWindup * 0.6f, true);
-        yield return Wait(meleeWindup * 0.4f, false);
+        float windup = meleeWindup / attackTempo;
+        yield return Wait(windup * 0.6f, true);
+        yield return Wait(windup * 0.4f, false);
         ResetTint();
 
         VFXManager.Play(whipVfx, FrontPoint(), FacingSign);
+        PlaySound(whipSwingClip);
 
         if (PlayerInFront(meleeRange, attackHeight))
         {
             player.TakeDamage(meleeDamage);
+            PlaySound(whipHitClip);
             player.Launch(new Vector2(FacingSign * meleeKnockback.x, meleeKnockback.y), 0.2f);
         }
 
-        nextMeleeTime = Time.time + meleeCooldown;
-        yield return Wait(meleeRecovery, false);
+        nextMeleeTime = Time.time + meleeCooldown / attackTempo;
+        yield return Wait(meleeRecovery / attackTempo, false);
+        SetAnimSpeed(1f);
         busy = false;
     }
 
@@ -491,7 +665,16 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
         if (isDead) return;
 
         hp -= amount;
-        if (!isRolling) Trigger(damageTrigger);   // takla sırasında hasar animasyonu klibi bölmesin
+
+        // Hasar animasyonu: takla/saldırı klibini bölmesin, art arda vuruşta da her seferinde baştan başlamasın
+        bool canReact = !isRolling
+            && !(noHurtReactionWhileAttacking && busy)
+            && Time.time >= nextHurtReactionTime;
+        if (canReact)
+        {
+            Trigger(damageTrigger);
+            nextHurtReactionTime = Time.time + hurtReactionCooldown;
+        }
 
         if (player != null)
         {
@@ -501,6 +684,7 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
         }
 
         if (hp <= 0f) Die();
+        else PlaySound(hurtClip);
     }
 
     void Die()
@@ -508,6 +692,7 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
         isDead = true;
         busy = false;
         StopAllCoroutines();
+        SetAnimSpeed(1f);
         ResetTint();
 
         foreach (Collider2D c in GetComponents<Collider2D>()) c.enabled = false;
@@ -520,6 +705,13 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
 
         SetVelocityAnim(0f);
 
+        // Bekleyen diğer trigger'lar ölüm animasyonunu bölmesin
+        if (animator != null)
+            foreach (string t in new[] { damageTrigger, shootTrigger, whipTrigger, rollTrigger })
+                if (animParams.Contains(t)) animator.ResetTrigger(t);
+        Trigger(dieTrigger);
+
+        PlayDeathSound();
         DropLoot();
         Destroy(gameObject, destroyDelay);
     }
@@ -535,6 +727,7 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
         rb.linearVelocity = new Vector2(dir * speed, rb.linearVelocity.y);
         SetVelocityAnim(Mathf.Abs(rb.linearVelocity.x));
         TryJumpObstacle(dir);
+        if (IsGrounded()) PlayFootstep(speed);
     }
 
     void Stop()
@@ -581,6 +774,7 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
             nextJumpTime = Time.time + jumpCooldown;
+            PlaySound(jumpClip);
         }
     }
 
@@ -647,6 +841,56 @@ public class GunnerEnemyController : MonoBehaviour, IDamageable
     Vector3 FrontPoint()
     {
         return transform.position + new Vector3(FacingSign * meleeRange * 0.5f, 0.6f, 0f);
+    }
+
+    void PlaySound(AudioClip clip)
+    {
+        if (clip != null && audioSource != null) audioSource.PlayOneShot(clip, sfxVolume);
+    }
+
+    // Adım sesi: hız arttıkça adımlar sıklaşır
+    void PlayFootstep(float speed)
+    {
+        if (speed <= 0f || Time.time < nextStepTime) return;
+
+        PlaySound(footstepClip);
+        nextStepTime = Time.time + stepDistance / speed;
+    }
+
+    // Düşman yok edilince ses yarıda kesilmesin diye ayrı bir objede çalar
+    void PlayDeathSound()
+    {
+        if (audioSource != null) audioSource.Stop();
+        if (deathClip == null) return;
+
+        GameObject temp = new GameObject("DeathSound");
+        temp.transform.position = transform.position;
+
+        AudioSource source = temp.AddComponent<AudioSource>();
+        if (audioSource != null)
+        {
+            source.outputAudioMixerGroup = audioSource.outputAudioMixerGroup;
+            source.spatialBlend = audioSource.spatialBlend;
+        }
+        source.PlayOneShot(deathClip, sfxVolume);
+        Destroy(temp, deathClip.length);
+    }
+
+    // Hasar/saldırı klibi bitip hiçbir geçiş çalışmadıysa son karede donar; başlangıç state'ine döndürür
+    void RecoverStuckAnimation()
+    {
+        if (busy || animator == null || defaultStateHash == 0 || animator.runtimeAnimatorController == null) return;
+        if (animator.IsInTransition(0)) return;
+
+        AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
+        if (info.fullPathHash == defaultStateHash || info.loop || info.normalizedTime < 1f) return;
+
+        animator.CrossFade(defaultStateHash, 0.1f, 0);
+    }
+
+    void SetAnimSpeed(float speed)
+    {
+        if (animator != null) animator.speed = speed;
     }
 
     void SetVelocityAnim(float value)

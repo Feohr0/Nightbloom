@@ -72,6 +72,12 @@ public class Inventory : MonoBehaviour
 
     public void AddItem(Weapon newWeapon)
     {
+        PlaceItem(newWeapon);
+    }
+
+    // Silahı ele ya da ilk boş yuvaya koyar
+    private void PlaceItem(Weapon newWeapon)
+    {
         // TEŞHİS: kimin çağırdığını ve elin durumunu Console'a yazar. Sorunu bulunca sil.
         Debug.Log($"AddItem: {newWeapon.name} | elde: {(equippedWeapon.Weapon != null ? equippedWeapon.Weapon.name : "BOŞ")}\n{Environment.StackTrace}");
 
@@ -115,10 +121,53 @@ public class Inventory : MonoBehaviour
                 weapons[i] = newWeapon;
                 slots[i].weapon = newWeapon;
                 slots[i].slotSprite.sprite = newWeapon.weaponIcon;
+                slots[i].slotSprite.gameObject.SetActive(true);
                 slots[i].slotSprites.SetActive(true);
                 return;
             }
         }
+    }
+
+    /// <summary>Kayıttan envanteri ve eldeki silahı geri kurar.</summary>
+    public void Restore(Weapon equipped, Weapon[] slotWeapons)
+    {
+        for (int i = 0; i < slots.Length; i++)
+        {
+            Weapon w = slotWeapons != null && i < slotWeapons.Length ? slotWeapons[i] : null;
+            if (i < weapons.Length) weapons[i] = w;   // AddItem boş yuvayı bu diziden buluyor
+
+            InventorySlot slot = slots[i];
+            if (slot == null) continue;
+
+            slot.weapon = w;
+            if (slot.slotSprite != null)
+            {
+                slot.slotSprite.sprite = w != null ? w.weaponIcon : null;
+                slot.slotSprite.gameObject.SetActive(w != null);
+            }
+            if (slot.slotSprites != null) slot.slotSprites.SetActive(w != null);
+            slot.SetSelected(false);
+        }
+        activeSlot = null;
+        slcIndex = -1;
+
+        if (usedWeapon != null) Destroy(usedWeapon);
+        usedWeapon = null;
+
+        if (equippedWeapon == null) return;
+
+        equippedWeapon.Weapon = equipped;
+        equippedWeapon.weaponModel = equipped != null ? equipped.weaponModel : null;
+        if (equippedWeapon.weaponImage != null)
+            equippedWeapon.weaponImage.sprite = equipped != null ? equipped.weaponIcon : null;
+
+        if (equippedWeapon.weaponModel == null || hand == null) return;
+
+        usedWeapon = Instantiate(equippedWeapon.weaponModel, hand.position, equippedWeapon.weaponModel.transform.rotation);
+        usedWeapon.transform.SetParent(hand);
+        MakeHeldModelInert(usedWeapon);
+        equippedWeapon.Timer();
+        combat.CalculateRange(usedWeapon);
     }
 
     // Elde duran model yerden toplanabilir bir obje (Collectible) olarak kalmasın:
@@ -161,6 +210,7 @@ public class Inventory : MonoBehaviour
             activeSlot.SetSelected(false);
             activeSlot = null;
             slcIndex = -1;
+            SaveSystem.SaveInventory(this);
         }
     }
 
@@ -182,6 +232,7 @@ public class Inventory : MonoBehaviour
             usedWeapon.transform.SetParent(hand);
             MakeHeldModelInert(usedWeapon);
             combat.CalculateRange(usedWeapon);
+            SaveSystem.SaveInventory(this);
         }
     }
 }

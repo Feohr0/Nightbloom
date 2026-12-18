@@ -3,8 +3,16 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 
-public class EliteEnemyController : MonoBehaviour, IDamageable
+public class EliteEnemyController : MonoBehaviour, IDamageable, IHealthBarTarget
 {
+    [Header("Can Barı")]
+    [SerializeField] string barName = "Elit Düşman";
+
+    public bool IsTargetingPlayer => !isDead && currentState != State.Patrol;
+    public float Health01 => maxHp > 0f ? hp / maxHp : 0f;
+    public string BarName => barName;
+    public int BarPriority => 1;
+
     [Header("Health")]
     [SerializeField] float maxHp = 200f;
     [SerializeField, Range(0.05f, 0.5f)] float enrageHpPercent = 0.2f;
@@ -12,6 +20,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     float hp;
     bool isDead;
     bool isEnraged;
+    bool lowHpTravelRequested;
 
     [Header("Weapon Settings")]
     [SerializeField] Weapon currentWeapon;
@@ -80,14 +89,44 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     [SerializeField] float attackHeight = 1.5f;
     [SerializeField, Range(0.3f, 1f)] float nettedWindupMultiplier = 0.6f;
 
+    [Header("Tempo (hız ayarı)")]
+    [Tooltip("1 = eski hız. Saldırı bekleme (windup), toparlanma ve cooldown süreleri bu değere bölünür, saldırı animasyonu da bu kadar hızlı oynar.")]
+    [SerializeField, Range(0.5f, 3f)] float attackTempo = 1.6f;
+    [Tooltip("Kovalama / geri çekilme hız çarpanı (devriye etkilenmez).")]
+    [SerializeField, Range(0.5f, 2f)] float moveTempo = 1.25f;
+
     [Header("Enrage - Güdümlü Ağ")]
+    [Tooltip("Kapalıysa elite hiç ağ atmaz. Mevcut elite objelerinde Inspector'dan kutuyu işaretlemeyi unutma.")]
+    [SerializeField] bool netThrowEnabled = true;
+    [Tooltip("Üzerinde HomingNet component'i olan ağ prefab'ı (animasyonlu GameObject'in kök objesine HomingNet + trigger Collider2D eklenmeli).")]
     [SerializeField] HomingNet netPrefab;
+    [Tooltip("Açıksa ağ yalnızca öfkelenince (canı Enrage Hp Percent altına düşünce) atılır. Kapalıysa oyuncuyu görüp menzile girer girmez atılır.")]
+    [SerializeField] bool netOnlyWhenEnraged = true;
     [SerializeField] Transform netSpawn;
     [SerializeField] float netCooldown = 7f;
     [SerializeField] float netRange = 14f;
-    [SerializeField] float netMinRange = 2.5f;
+    [SerializeField] float netMinRange = 0f;
     [SerializeField] float netWindup = 0.5f;
     [SerializeField] float netRecovery = 0.6f;
+
+    [Header("Ses")]
+    [SerializeField] AudioSource audioSource;
+    [SerializeField, Range(0f, 1f)] float sfxVolume = 1f;
+    [SerializeField] AudioClip alertClip;
+    [SerializeField] AudioClip footstepClip;
+    [SerializeField] AudioClip jumpClip;
+    [SerializeField] AudioClip hurtClip;
+    [SerializeField] AudioClip deathClip;
+    [SerializeField] AudioClip enrageClip;
+    [SerializeField] AudioClip slashClip;
+    [SerializeField] AudioClip slashHitClip;
+    [SerializeField] AudioClip spinTelegraphClip;
+    [SerializeField] AudioClip spinClip;
+    [SerializeField] AudioClip spinHitClip;
+    [SerializeField] AudioClip netWindupClip;
+    [SerializeField] AudioClip netThrowClip;
+    [SerializeField] float stepDistance = 1f;
+    float nextStepTime;
 
     [Header("Telegraph Renkleri (opsiyonel)")]
     [SerializeField] SpriteRenderer sprite;
@@ -102,6 +141,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     [SerializeField] string spinTrigger = "Spin";
     [SerializeField] string netTrigger = "Throw";
     [SerializeField] string damageTrigger = "Damage";
+    [SerializeField] string dieTrigger = "Die";
     [SerializeField] float destroyDelay = 0.5f;
 
     public enum State { Patrol, Chase, Search, Combat, Busy }
@@ -111,6 +151,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     Transform player;
     Rigidbody2D playerRb;
     HashSet<string> animParams = new HashSet<string>();
+    int defaultStateHash;
     Color baseColor = Color.white;
 
     bool facingRight = false;
@@ -128,8 +169,8 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     float nextNetTime;
 
     float FacingSign => facingRight ? 1f : -1f;
-    float SpeedMult => isEnraged ? enrageSpeedMultiplier : 1f;
-    float CooldownMult => isEnraged ? enrageCooldownMultiplier : 1f;
+    float SpeedMult => (isEnraged ? enrageSpeedMultiplier : 1f) * moveTempo;
+    float CooldownMult => (isEnraged ? enrageCooldownMultiplier : 1f) / attackTempo;
     bool PlayerNetted => PlayerController.Instance != null && PlayerController.Instance.IsNetted;
 
     void Awake()
@@ -140,7 +181,12 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         if (sprite == null) sprite = GetComponentInChildren<SpriteRenderer>();
         if (sprite != null) baseColor = sprite.color;
 
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+
         EnemyController.allEnemies.Add(gameObject);
+        EnemyHealthBar.Register(this);
     }
 
     void Start()
@@ -153,6 +199,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     void OnDestroy()
     {
         EnemyController.allEnemies.Remove(gameObject);
+        EnemyHealthBar.Unregister(this);
     }
 
     void CachePlayer()
@@ -165,6 +212,8 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     void Update()
     {
         if (isDead) return;
+
+        RecoverStuckAnimation();
 
         if (player == null)
         {
@@ -197,10 +246,21 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     {
         if (currentWeapon == null) return;
 
+        // Silahın değerleri 0 ya da boşsa Inspector'daki hasar ve cooldown ezilmesin (elite hasar vermez hâle gelir)
         float spinRatio = slashDamage > 0f ? spinDamage / slashDamage : 1f;
-        slashDamage = currentWeapon.attackDamage;
-        spinDamage = currentWeapon.attackDamage * spinRatio;
-        slashCooldown = currentWeapon.attackSpeed;
+        if (currentWeapon.attackDamage > 0f)
+        {
+            slashDamage = currentWeapon.attackDamage;
+            spinDamage = currentWeapon.attackDamage * spinRatio;
+        }
+        else
+        {
+            Debug.LogWarning("EliteEnemyController: '" + currentWeapon.name + "' silahının Attack Damage değeri 0, Inspector'daki hasar değerleri kullanılıyor.", this);
+        }
+
+        if (currentWeapon.attackSpeed > 0f) slashCooldown = currentWeapon.attackSpeed;
+
+        Debug.Log($"Elite silah: {currentWeapon.name} | slash:{slashDamage} spin:{spinDamage} cooldown:{slashCooldown}", this);
 
         if (handTransform == null || currentWeapon.weaponModel == null) return;
 
@@ -246,6 +306,9 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     void UpdateState()
     {
         bool aware = seesPlayer || Time.time - lastSeenTime < memoryTime;
+
+        // Devriyedeyken oyuncuyu ilk fark ettiği an
+        if (aware && currentState == State.Patrol) PlaySound(alertClip);
 
         if (!aware) currentState = State.Patrol;
         else if (!seesPlayer) currentState = State.Search;
@@ -336,7 +399,11 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         else desired = preferredDistance;
 
         float toPlayer = DirToPlayer();
-        if (dx > desired + spacingTolerance) MoveHorizontal(toPlayer, chaseSpeed * SpeedMult, true);
+
+        // Slash hazırsa menzile girene kadar yaklaş, tolerans payında bekleme
+        float maxDist = (sameLevel && slashReady) ? slashRange : desired + spacingTolerance;
+
+        if (dx > maxDist) MoveHorizontal(toPlayer, chaseSpeed * SpeedMult, true);
         else if (dx < desired - spacingTolerance) MoveHorizontal(-toPlayer, retreatSpeed * SpeedMult, true);
         else Stop();
     }
@@ -344,6 +411,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     IEnumerator SlashRoutine()
     {
         busy = true;
+        SetAnimSpeed(attackTempo);
         Stop();
         FacePlayer();
         Trigger(slashTrigger);
@@ -355,21 +423,27 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         ResetTint();
 
         VFXManager.Play(slashVfx, VfxPoint(), FacingSign);
+        PlaySound(slashClip);
 
         if (PlayerInFront(slashRange, attackHeight))
+        {
             DamagePlayer(slashDamage);
+            PlaySound(slashHitClip);
+        }
 
         nextSlashTime = Time.time + slashCooldown * CooldownMult;
-        yield return Wait(slashRecovery, false);
-        busy = false;
+        yield return Wait(slashRecovery / attackTempo, false);
+        EndAttack();
     }
 
     IEnumerator SpinRoutine()
     {
         busy = true;
+        SetAnimSpeed(attackTempo);
         Stop();
         FacePlayer();
         SetTint(spinTelegraphColor);
+        PlaySound(spinTelegraphClip);
 
         float telegraph = Windup(spinTelegraph);
         yield return Wait(telegraph * 0.7f, true);
@@ -378,20 +452,25 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
 
         isSpinning = true;
         Trigger(spinTrigger);
-        VFXManager.Play(spinVfx, transform.position + Vector3.up * vfxOffset.y, 0f, transform, spinDuration + 0.3f);
+        PlaySound(spinClip);
+
+        float spinTime = spinDuration / attackTempo;   // daha kısa sürer
+        float spinVel = spinSpeed * attackTempo;       // daha hızlı gider, kat edilen mesafe aynı
+        VFXManager.Play(spinVfx, transform.position + Vector3.up * vfxOffset.y, 0f, transform, spinTime + 0.3f);
 
         float dir = FacingSign;
         float elapsed = 0f;
         bool hit = false;
 
-        while (elapsed < spinDuration)
+        while (elapsed < spinTime)
         {
             bool blocked = IsLedgeAhead(dir) || IsWallAhead(dir);
-            rb.linearVelocity = new Vector2(blocked ? 0f : dir * spinSpeed, rb.linearVelocity.y);
+            rb.linearVelocity = new Vector2(blocked ? 0f : dir * spinVel, rb.linearVelocity.y);
 
             if (!hit && PlayerAround(spinHitRadius, attackHeight))
             {
                 DamagePlayer(spinDamage);
+                PlaySound(spinHitClip);
                 hit = true;
             }
 
@@ -402,31 +481,77 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         isSpinning = false;
         Stop();
         nextSpinTime = Time.time + spinCooldown * CooldownMult;
-        yield return Wait(spinRecovery, false);
-        busy = false;
+        yield return Wait(spinRecovery / attackTempo, false);
+        EndAttack();
     }
+
+    bool netDiagnosed;
+
+    float nextNetLog;
 
     bool TryStartNet()
     {
-        if (!isEnraged || netPrefab == null || Time.time < nextNetTime) return false;
+        if (!netThrowEnabled) return false;
+
+        if (Time.time >= nextNetLog)
+        {
+            nextNetLog = Time.time + 1f;
+            float d = Vector2.Distance(transform.position, player.position);
+            Debug.Log($"NetCheck | enraged:{isEnraged} onlyEnraged:{netOnlyWhenEnraged} cooldownOk:{Time.time >= nextNetTime} sees:{seesPlayer} netted:{PlayerNetted} dist:{d:F1} (min {netMinRange}, max {netRange}) prefab:{netPrefab != null} allowed:{IslandManager.Instance != null && IslandManager.Instance.NetAllowed}");
+        }
+        if (netOnlyWhenEnraged && !isEnraged) return false;
+        if (Time.time < nextNetTime) return false;
         if (!seesPlayer || PlayerNetted) return false;
 
         float dist = Vector2.Distance(transform.position, player.position);
         if (dist > netRange || dist < netMinRange) return false;
 
+        // Buraya kadar geldiyse düşman ağı atmak ister; atamıyorsa nedeni bir kez konsola yazılır
+        if (netPrefab == null)
+        {
+            DiagnoseNet("Net Prefab atanmamış (ağ prefab'ının kökünde HomingNet component'i olmalı).", true);
+            return false;
+        }
+
+        if (IslandManager.Instance == null)
+        {
+            DiagnoseNet("Sahnede IslandManager yok.", true);
+            return false;
+        }
+
+        if (!IslandManager.Instance.NetAllowed)
+        {
+            DiagnoseNet("Bu seviyede ağ kapalı: IslandManager > Enemy Plans'te bu seviyenin planında Net Capture Fixed Theme 0'dan büyük olmalı (bu seviye için 0 ise bu beklenen durum).", false);
+            return false;
+        }
+
         StartCoroutine(NetRoutine());
         return true;
     }
 
+    void DiagnoseNet(string reason, bool isError)
+    {
+        if (netDiagnosed) return;
+        netDiagnosed = true;
+
+        string msg = $"EliteEnemyController: Ağ atılmadı. {reason}";
+        if (isError) Debug.LogWarning(msg, this);
+        else Debug.Log(msg, this);
+    }
+
     IEnumerator NetRoutine()
     {
+
         busy = true;
+        SetAnimSpeed(attackTempo);
         Stop();
         FacePlayer();
         Trigger(netTrigger);
+        Debug.Log("Net Trigger");
         SetTint(netTelegraphColor);
+        PlaySound(netWindupClip);
 
-        yield return Wait(netWindup, true);
+        yield return Wait(Windup(netWindup), true);
         ResetTint();
 
         Vector3 pos = netSpawn != null
@@ -434,13 +559,16 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
             : transform.position + new Vector3(FacingSign * 0.5f, 0.8f, 0f);
 
         VFXManager.Play(netCastVfx, pos, FacingSign);
+        PlaySound(netThrowClip);
 
         HomingNet net = Instantiate(netPrefab, pos, Quaternion.identity);
+        Debug.Log("Net fırladı");
         net.Init(player);
+        if (IslandManager.Instance != null) IslandManager.Instance.WatchNet(net.gameObject);
 
         nextNetTime = Time.time + netCooldown * CooldownMult;
-        yield return Wait(netRecovery, false);
-        busy = false;
+        yield return Wait(netRecovery / attackTempo, false);
+        EndAttack();
     }
 
     void EnterEnrage()
@@ -449,6 +577,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         nextNetTime = Time.time + 0.4f;
 
         VFXManager.Play(enrageVfx, transform.position, 0f, transform);
+        PlaySound(enrageClip);
     }
 
     public void TakeDamage(float attackDamage)
@@ -456,7 +585,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         if (isDead) return;
 
         hp -= attackDamage;
-        if (!isSpinning || hp <= 0f) Trigger(damageTrigger);
+        if (!isSpinning && hp > 0f) Trigger(damageTrigger);
 
         if (player != null)
         {
@@ -471,8 +600,31 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
             return;
         }
 
+        PlaySound(hurtClip);
+
         if (!isEnraged && hp <= maxHp * enrageHpPercent)
             EnterEnrage();
+
+        // IslandManager'da bu seviye için ayarlıysa: can eşiğin altına inince ekran kararır, sabit seviye kurulur
+        if (!lowHpTravelRequested && IslandManager.Instance != null && IslandManager.Instance.NotifyEliteHealth(Health01))
+        {
+            lowHpTravelRequested = true;
+            FreezeForTravel();
+        }
+    }
+
+    // Geçiş başladıktan sonra ada yok olana kadar elite saldırmaz ve hareket etmez
+    void FreezeForTravel()
+    {
+        StopAllCoroutines();
+        busy = true;
+        SetAnimSpeed(1f);
+        ResetTint();
+        Stop();
+
+        ResetTrigger(slashTrigger);
+        ResetTrigger(spinTrigger);
+        ResetTrigger(netTrigger);
     }
 
     void Die()
@@ -480,6 +632,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         isDead = true;
         busy = false;
         StopAllCoroutines();
+        SetAnimSpeed(1f);
         ResetTint();
 
         foreach (Collider2D c in GetComponents<Collider2D>()) c.enabled = false;
@@ -491,6 +644,14 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         }
 
         SetVelocityAnim(0f);
+
+        // Bekleyen diğer trigger'lar ölüm animasyonunu bölmesin
+        ResetTrigger(damageTrigger);
+        ResetTrigger(slashTrigger);
+        ResetTrigger(spinTrigger);
+        ResetTrigger(netTrigger);
+        Trigger(dieTrigger);
+        PlayDeathSound();
 
         DropLoot();
         Destroy(gameObject, destroyDelay);
@@ -523,7 +684,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
 
     float Windup(float baseTime)
     {
-        float t = baseTime;
+        float t = baseTime / attackTempo;
         if (isEnraged) t *= 0.85f;
         if (PlayerNetted) t *= nettedWindupMultiplier;
         return t;
@@ -540,6 +701,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         rb.linearVelocity = new Vector2(dir * speed, rb.linearVelocity.y);
         SetVelocityAnim(Mathf.Abs(rb.linearVelocity.x));
         TryJumpObstacle(dir);
+        if (IsGrounded()) PlayFootstep(speed);
     }
 
     void Stop()
@@ -581,6 +743,7 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
             nextJumpTime = Time.time + jumpCooldown;
+            PlaySound(jumpClip);
         }
     }
 
@@ -625,6 +788,76 @@ public class EliteEnemyController : MonoBehaviour, IDamageable
     {
         if (animator == null || animator.runtimeAnimatorController == null) return;
         foreach (var p in animator.parameters) animParams.Add(p.name);
+
+        // Başlangıç (genelde Idle/yürüme) state'i; saldırı sonrası takılırsa buraya dönülür
+        animator.Update(0f);
+        defaultStateHash = animator.GetCurrentAnimatorStateInfo(0).fullPathHash;
+    }
+
+    // Saldırı bitince kullanılmamış trigger'lar kalmasın, sonradan tekrar oynamasın
+    void EndAttack()
+    {
+        ResetTrigger(slashTrigger);
+        ResetTrigger(spinTrigger);
+        ResetTrigger(netTrigger);
+        SetAnimSpeed(1f);
+        busy = false;
+    }
+
+    void ResetTrigger(string triggerName)
+    {
+        if (animator != null && !string.IsNullOrEmpty(triggerName) && animParams.Contains(triggerName))
+            animator.ResetTrigger(triggerName);
+    }
+
+    // Saldırı klibi bitip hiçbir geçiş çalışmadıysa son karede donar; başlangıç state'ine döndürür
+    void RecoverStuckAnimation()
+    {
+        if (busy || animator == null || defaultStateHash == 0 || animator.runtimeAnimatorController == null) return;
+        if (animator.IsInTransition(0)) return;
+
+        AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
+        if (info.fullPathHash == defaultStateHash || info.loop || info.normalizedTime < 1f) return;
+
+        animator.CrossFade(defaultStateHash, 0.1f, 0);
+    }
+
+    void PlaySound(AudioClip clip)
+    {
+        if (clip != null && audioSource != null) audioSource.PlayOneShot(clip, sfxVolume);
+    }
+
+    // Adım sesi: hız arttıkça adımlar sıklaşır
+    void PlayFootstep(float speed)
+    {
+        if (speed <= 0f || Time.time < nextStepTime) return;
+
+        PlaySound(footstepClip);
+        nextStepTime = Time.time + stepDistance / speed;
+    }
+
+    // Obje yok edilse ya da kapatılsa da ses yarıda kesilmesin diye ayrı bir objede çalar
+    void PlayDeathSound()
+    {
+        if (audioSource != null) audioSource.Stop();
+        if (deathClip == null) return;
+
+        GameObject temp = new GameObject("DeathSound");
+        temp.transform.position = transform.position;
+
+        AudioSource source = temp.AddComponent<AudioSource>();
+        if (audioSource != null)
+        {
+            source.outputAudioMixerGroup = audioSource.outputAudioMixerGroup;
+            source.spatialBlend = audioSource.spatialBlend;
+        }
+        source.PlayOneShot(deathClip, sfxVolume);
+        Destroy(temp, deathClip.length);
+    }
+
+    void SetAnimSpeed(float speed)
+    {
+        if (animator != null) animator.speed = speed;
     }
 
     void SetVelocityAnim(float value)

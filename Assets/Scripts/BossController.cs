@@ -10,8 +10,16 @@ public interface IStunnable
     void SetControlLocked(bool locked);
 }
 
-public class BossController : MonoBehaviour, IDamageable
+public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
 {
+    [Header("Can Barı")]
+    [SerializeField] string barName = "Boss";
+
+    public bool IsTargetingPlayer => !isDead && fightStarted;
+    public float Health01 => maxHp > 0f ? hp / maxHp : 0f;
+    public string BarName => barName;
+    public int BarPriority => 2;
+
     public enum BossAttack { Hook = 0, Punch = 1, Grab = 2, Kick = 3 }
     const int AttackCount = 4;
 
@@ -31,6 +39,8 @@ public class BossController : MonoBehaviour, IDamageable
         public float duration = 1.2f;
         [Tooltip("Etkinin gerçekleştiği an: klip başladıktan kaç saniye sonra.")]
         public float hitTime = 0.4f;
+        [Tooltip("Saldırı başlarken çalan ses.")]
+        public AudioClip startSound;
         [NonSerialized] public float nextTime;
     }
 
@@ -45,7 +55,7 @@ public class BossController : MonoBehaviour, IDamageable
 
     [Header("Health")]
     [SerializeField] float maxHp = 500f;
-    [Tooltip("Ölünce hasar animasyonu görünsün diye bekleme süresi (die animasyonu yok).")]
+    [Tooltip("Ölünce obje yok edilmeden önceki bekleme süresi. Die klibinin süresine eşitle.")]
     [SerializeField] float destroyDelay = 0.5f;
     float hp;
     float nextDamageAnimTime;
@@ -58,7 +68,11 @@ public class BossController : MonoBehaviour, IDamageable
     [SerializeField] float bossGoldMultiplier = 2.5f;
 
     [Header("Arena & Giriş Kamerası")]
+    [Tooltip("Boş bırakırsan sahnede aşağıdaki Layer'daki Collider2D otomatik bulunur.")]
     [SerializeField] Collider2D arenaArea;
+    [Tooltip("Arena Area boşsa bu Layer'daki trigger collider aranır (bossu içeren ya da en yakın olan seçilir).")]
+    [SerializeField] string arenaLayerName = "BossArena";
+    [Tooltip("Arena bulunamazsa yedek olarak kullanılır.")]
     [SerializeField] float activationRange = 12f;
     [SerializeField] Behaviour[] cameraControllers;
     [SerializeField, Range(0.2f, 1f)] float zoomFactor = 0.6f;
@@ -73,6 +87,28 @@ public class BossController : MonoBehaviour, IDamageable
     [SerializeField] float stopDistance = 1.2f;
     [SerializeField] float decisionDelay = 0.4f;
     [SerializeField] float attackHeight = 1.8f;
+
+    [Header("Tempo (hız ayarı)")]
+    [Tooltip("1 = eski hız. Saldırı süreleri (duration, hitTime, grabThrowTime), cooldown ve karar bekleme süresi bu değere bölünür; saldırı animasyonu ve kanca hızı bu kadar hızlanır.")]
+    [SerializeField, Range(0.5f, 3f)] float attackTempo = 1.5f;
+    [Tooltip("Yürüme hız çarpanı.")]
+    [SerializeField, Range(0.5f, 2f)] float moveTempo = 1.25f;
+
+    [Header("Zorluk (kolaylaştırma çarpanları, 1 = eski zorluk)")]
+    [Tooltip("Boss'un oyuncuya verdiği TÜM hasar (yumruk, tekme, hook, tutma, fırlatma) bununla çarpılır.")]
+    [SerializeField, Range(0.1f, 1.5f)] float damageToPlayerMult = 0.6f;
+    [Tooltip("Boss'un canı oyun başında bununla çarpılır (can barı da buna göre dolar).")]
+    [SerializeField, Range(0.3f, 1.5f)] float bossHpMult = 0.8f;
+    [Tooltip("Saldırı hızı çarpanı (Attack Tempo ile çarpılır). 1'in altı: saldırı animasyonları, vuruş anı ve hook uçuşu yavaşlar, kaçmak ve karşılık vermek kolaylaşır.")]
+    [SerializeField, Range(0.4f, 1.5f)] float attackSpeedMult = 0.75f;
+    [Tooltip("Yürüme hızı çarpanı. 1'in altı: boss oyuncuya daha yavaş yaklaşır.")]
+    [SerializeField, Range(0.4f, 1.5f)] float moveSpeedMult = 0.8f;
+    [Tooltip("Saldırı bekleme süreleri (cooldown) ve saldırılar arası karar süresi bununla çarpılır. 1'in üstü: boss daha seyrek saldırır.")]
+    [SerializeField, Range(0.5f, 3f)] float pauseMult = 1.5f;
+    [Tooltip("Oyuncuyu sersemleten sürelerin (hook, geri savurma, fırlatma) çarpanı. 1'in altı: daha kısa süre kontrolsüz kalırsın.")]
+    [SerializeField, Range(0f, 1.5f)] float stunMult = 0.6f;
+    [Tooltip("Hook oyuncuyu yakaladıktan sonra boss'un bir sonraki saldırıyı seçmeden önce beklediği süre (sn). Eskiden 0.1 sn'ydi: hook'tan hemen sonra yumruk/tutma geliyordu.")]
+    [SerializeField] float hookFollowUpDelay = 0.8f;
 
     [Header("Markov Zinciri")]
     [SerializeField] float[] startWeights;
@@ -128,8 +164,25 @@ public class BossController : MonoBehaviour, IDamageable
     [SerializeField] Animator animator;
     [SerializeField] string velocityParam = "Velocity";
     [SerializeField] string damageTrigger = "Damage";
+    [SerializeField] string dieTrigger = "Die";
     [SerializeField] float damageReactTime = 0.35f;
     [SerializeField] float damageAnimCooldown = 0.5f;
+
+    [Header("Ses")]
+    [SerializeField] AudioSource audioSource;
+    [SerializeField, Range(0f, 1f)] float sfxVolume = 1f;
+    [SerializeField] AudioClip introClip;
+    [SerializeField] AudioClip footstepClip;
+    [SerializeField] AudioClip hurtClip;
+    [SerializeField] AudioClip deathClip;
+    [SerializeField] AudioClip meleeHitClip;
+    [SerializeField] AudioClip hookThrowClip;
+    [SerializeField] AudioClip hookHitClip;
+    [SerializeField] AudioClip hookRetractClip;
+    [SerializeField] AudioClip grabClip;
+    [SerializeField] AudioClip grabThrowClip;
+    [SerializeField] float stepDistance = 1.2f;
+    float nextStepTime;
 
     [Header("Olaylar")]
     public UnityEvent onIntroStart;
@@ -174,7 +227,8 @@ public class BossController : MonoBehaviour, IDamageable
     int lastAttack = -1;
 
     float FacingSign => facingRight ? 1f : -1f;
-    public float Hp01 => maxHp > 0f ? hp / maxHp : 0f;
+    float AttackTempo => attackTempo * attackSpeedMult;   // Inspector'daki Attack Tempo x Zorluk çarpanı
+    public float Hp01 => Health01;
 
     void Reset()
     {
@@ -187,9 +241,14 @@ public class BossController : MonoBehaviour, IDamageable
     void Awake()
     {
         EnsureData();
+        maxHp = Mathf.Max(1f, maxHp * bossHpMult);
         hp = maxHp;
         rb = GetComponent<Rigidbody2D>();
         if (animator == null) animator = GetComponentInChildren<Animator>();
+
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
         if (hookLine != null)
         {
             hookLine.useWorldSpace = true;
@@ -199,11 +258,13 @@ public class BossController : MonoBehaviour, IDamageable
         }
 
         EnemyController.allEnemies.Add(gameObject);
+        EnemyHealthBar.Register(this);
     }
 
     void Start()
     {
         CachePlayer();
+        FindArenaByLayer();
         SetupHook();
         if (animator != null && animator.runtimeAnimatorController != null)
             foreach (var p in animator.parameters) animParams.Add(p.name);
@@ -212,6 +273,7 @@ public class BossController : MonoBehaviour, IDamageable
     void OnDestroy()
     {
         EnemyController.allEnemies.Remove(gameObject);
+        EnemyHealthBar.Unregister(this);
 
         // Fırlatılmış (boss'tan ayrılmış) hook sahnede kalmasın
         if (hookT != null && !hookT.IsChildOf(transform)) Destroy(hookT.gameObject);
@@ -243,6 +305,7 @@ public class BossController : MonoBehaviour, IDamageable
 
         if (!introStarted)
         {
+            Stop();   // arenaya girilene kadar olduğu yerde dur
             if (PlayerInArena()) StartCoroutine(IntroRoutine());
             return;
         }
@@ -337,10 +400,52 @@ public class BossController : MonoBehaviour, IDamageable
         }
     }
 
+    // Arena Area atanmamışsa, sahnede arenaLayerName layer'ındaki Collider2D'yi bulur.
+    // Birden fazla varsa bossu içeren, yoksa bossa en yakın olanı seçer.
+    void FindArenaByLayer()
+    {
+        if (arenaArea != null) return;
+
+        if (!string.IsNullOrEmpty(arenaLayerName))
+        {
+            int layer = LayerMask.NameToLayer(arenaLayerName);
+            if (layer < 0)
+            {
+                Debug.LogWarning("BossController: '" + arenaLayerName + "' adında bir Layer yok. Edit > Project Settings > Tags and Layers bölümünden ekle.", this);
+            }
+            else
+            {
+                Vector2 bossPos = transform.position;
+                float bestDist = float.MaxValue;
+
+                foreach (Collider2D c in FindObjectsByType<Collider2D>(FindObjectsSortMode.None))
+                {
+                    if (c.gameObject.layer != layer || !c.enabled) continue;
+                    if (c.transform.IsChildOf(transform)) continue;   // bossun kendi collider'ı olmasın
+
+                    float d = c.OverlapPoint(bossPos) ? 0f : Vector2.Distance(c.ClosestPoint(bossPos), bossPos);
+                    if (d < bestDist)
+                    {
+                        bestDist = d;
+                        arenaArea = c;
+                    }
+                }
+            }
+        }
+
+        if (arenaArea == null)
+            Debug.LogWarning("BossController: '" + arenaLayerName + "' layer'ında arena collider'ı bulunamadı. Boss sadece Activation Range (" + activationRange + ") içinde uyanacak.", this);
+    }
+
     bool PlayerInArena()
     {
-        if (arenaArea != null) return arenaArea.OverlapPoint(player.position);
-        return Vector2.Distance(transform.position, player.position) <= activationRange;
+        // Ayak noktası yerine gövde merkezine bakılır (arena kenarında kaçırmasın)
+        Vector2 p = (playerCol != null && playerCol.enabled)
+            ? (Vector2)playerCol.bounds.center
+            : (Vector2)player.position;
+
+        if (arenaArea != null) return arenaArea.OverlapPoint(p);
+        return Vector2.Distance(transform.position, p) <= activationRange;
     }
 
     static float GetZoom(Camera c) { return c.orthographic ? c.orthographicSize : c.fieldOfView; }
@@ -361,6 +466,7 @@ public class BossController : MonoBehaviour, IDamageable
     {
         introStarted = true;
         onIntroStart?.Invoke();
+        PlaySound(introClip);
         FacePlayer();
         if (lockPlayerDuringIntro) SetPlayerLocked(true);
 
@@ -420,8 +526,9 @@ public class BossController : MonoBehaviour, IDamageable
     void Walk(float dir)
     {
         FaceDirection(dir > 0f);
-        rb.linearVelocity = new Vector2(dir * walkSpeed, rb.linearVelocity.y);
+        rb.linearVelocity = new Vector2(dir * walkSpeed * moveTempo * moveSpeedMult, rb.linearVelocity.y);
         SetVelocityAnim(Mathf.Abs(rb.linearVelocity.x));
+        if (Mathf.Abs(rb.linearVelocity.y) < 0.1f) PlayFootstep(walkSpeed * moveTempo * moveSpeedMult);
     }
 
     void Stop()
@@ -484,7 +591,9 @@ public class BossController : MonoBehaviour, IDamageable
 
         Stop();
         FacePlayer();
+        SetAnimSpeed(AttackTempo);
         Trigger(data.trigger);
+        PlaySound(data.startSound);
 
         bool hitDone = false;
         bool throwDone = false;
@@ -504,14 +613,15 @@ public class BossController : MonoBehaviour, IDamageable
                 DoGrabThrow();
             }
 
-            t += Time.deltaTime;
+            t += Time.deltaTime * AttackTempo;   // süre daha hızlı akar: duration, hitTime, grabThrowTime kısalır
             yield return null;
         }
 
         if (heldPlayer) ReleaseHeldPlayer();
 
-        data.nextTime = Time.time + data.cooldown;
-        nextDecisionTime = Time.time + (hookConnected ? 0.1f : decisionDelay);
+        SetAnimSpeed(1f);
+        data.nextTime = Time.time + data.cooldown * pauseMult / AttackTempo;
+        nextDecisionTime = Time.time + (hookConnected ? hookFollowUpDelay : decisionDelay * pauseMult) / AttackTempo;
         busy = false;
     }
 
@@ -533,6 +643,7 @@ public class BossController : MonoBehaviour, IDamageable
         if (!PlayerInFront(data.maxRange + hitReachPadding)) return;
 
         DamagePlayer(data.damage);
+        PlaySound(meleeHitClip);
 
         if (playerRb != null)
         {
@@ -659,6 +770,7 @@ public class BossController : MonoBehaviour, IDamageable
 
         float maxDistance = data.maxRange + hitReachPadding;
         BeginHookFlight(origin, dir);
+        PlaySound(hookThrowClip);
 
         Vector2 pos = origin;
         float travelled = 0f;
@@ -668,7 +780,7 @@ public class BossController : MonoBehaviour, IDamageable
         // 1) Fırlatma: hook ilerler, zincir hook'a doğru uzar
         while (travelled < maxDistance && t < hookMaxFlightTime)
         {
-            float step = hookThrowSpeed * Time.deltaTime;
+            float step = hookThrowSpeed * AttackTempo * Time.deltaTime;
             Vector2 next = pos + dir * step;
 
             // Duvara/zemine çarparsa kanca boşa gider
@@ -688,11 +800,13 @@ public class BossController : MonoBehaviour, IDamageable
         if (hit)
         {
             hookConnected = true;
+            PlaySound(hookHitClip);
             yield return HookPullRoutine(data);
             pos = PlayerCenter();
         }
 
         // 3) Hook ve zincir ele geri toplanır
+        PlaySound(hookRetractClip);
         yield return HookRetractRoutine(pos);
         ResetHook();
     }
@@ -732,7 +846,7 @@ public class BossController : MonoBehaviour, IDamageable
         while (t < 2f)
         {
             Vector2 hand = HookOriginPos();
-            float step = hookRetractSpeed * Time.deltaTime;
+            float step = hookRetractSpeed * AttackTempo * Time.deltaTime;
             if (Vector2.Distance(pos, hand) <= step) break;
 
             pos = Vector2.MoveTowards(pos, hand, step);
@@ -904,6 +1018,7 @@ public class BossController : MonoBehaviour, IDamageable
 
         heldPlayer = true;
         SetPlayerLocked(true);
+        PlaySound(grabClip);
         if (playerRb != null)
         {
             playerRb.linearVelocity = Vector2.zero;
@@ -919,6 +1034,7 @@ public class BossController : MonoBehaviour, IDamageable
         ReleaseHeldPlayer();
         if (playerRb != null)
             playerRb.linearVelocity = new Vector2(FacingSign * throwForce.x, throwForce.y);
+        PlaySound(grabThrowClip);
 
         DamagePlayer(throwDamage);
         StunPlayer(throwStun);
@@ -941,7 +1057,7 @@ public class BossController : MonoBehaviour, IDamageable
     void DamagePlayer(float amount)
     {
         if (PlayerController.Instance != null)
-            PlayerController.Instance.TakeDamage(amount);
+            PlayerController.Instance.TakeDamage(amount * damageToPlayerMult);
     }
 
     void SetPlayerLocked(bool locked)
@@ -958,6 +1074,7 @@ public class BossController : MonoBehaviour, IDamageable
 
     void StunPlayer(float duration)
     {
+        duration *= stunMult;
         if (PlayerController.Instance == null || duration <= 0f) return;
 
         if (PlayerController.Instance is IStunnable s) s.Stun(duration);
@@ -998,11 +1115,13 @@ public class BossController : MonoBehaviour, IDamageable
             return;
         }
 
+        PlaySound(hurtClip);
+
         if (!busy && Time.time >= nextDamageAnimTime)
         {
             nextDamageAnimTime = Time.time + damageAnimCooldown;
             Trigger(damageTrigger);
-            nextDecisionTime = Mathf.Max(nextDecisionTime, Time.time + damageReactTime);
+            nextDecisionTime = Mathf.Max(nextDecisionTime, Time.time + damageReactTime / AttackTempo);
         }
     }
 
@@ -1011,6 +1130,7 @@ public class BossController : MonoBehaviour, IDamageable
         isDead = true;
         busy = false;
         StopAllCoroutines();
+        SetAnimSpeed(1f);
         ReleasePlayerState();
         ResetHook();   // fırlatılmış hook'u ele geri takar
         SetCameraControllers(true);
@@ -1024,7 +1144,16 @@ public class BossController : MonoBehaviour, IDamageable
         }
 
         SetVelocityAnim(0f);
-        Trigger(damageTrigger);
+
+        // Bekleyen diğer trigger'lar ölüm animasyonunu bölmesin
+        if (animator != null)
+        {
+            if (animParams.Contains(damageTrigger)) animator.ResetTrigger(damageTrigger);
+            foreach (AttackData a in attacks)
+                if (animParams.Contains(a.trigger)) animator.ResetTrigger(a.trigger);
+        }
+        Trigger(dieTrigger);
+        PlayDeathSound();
 
         LootDropSystem.AwardGold(minGold, maxGold, bossGoldMultiplier);
         LootDropSystem.TryDropLoot(transform.position, bossLootDropChance, true);
@@ -1051,6 +1180,44 @@ public class BossController : MonoBehaviour, IDamageable
         Vector3 s = transform.localScale;
         s.x *= -1f;
         transform.localScale = s;
+    }
+
+    void PlaySound(AudioClip clip)
+    {
+        if (clip != null && audioSource != null) audioSource.PlayOneShot(clip, sfxVolume);
+    }
+
+    // Adım sesi: hız arttıkça adımlar sıklaşır
+    void PlayFootstep(float speed)
+    {
+        if (speed <= 0f || Time.time < nextStepTime) return;
+
+        PlaySound(footstepClip);
+        nextStepTime = Time.time + stepDistance / speed;
+    }
+
+    // Obje yok edilse ya da kapatılsa da ses yarıda kesilmesin diye ayrı bir objede çalar
+    void PlayDeathSound()
+    {
+        if (audioSource != null) audioSource.Stop();
+        if (deathClip == null) return;
+
+        GameObject temp = new GameObject("DeathSound");
+        temp.transform.position = transform.position;
+
+        AudioSource source = temp.AddComponent<AudioSource>();
+        if (audioSource != null)
+        {
+            source.outputAudioMixerGroup = audioSource.outputAudioMixerGroup;
+            source.spatialBlend = audioSource.spatialBlend;
+        }
+        source.PlayOneShot(deathClip, sfxVolume);
+        Destroy(temp, deathClip.length);
+    }
+
+    void SetAnimSpeed(float speed)
+    {
+        if (animator != null) animator.speed = speed;
     }
 
     void SetVelocityAnim(float value)
