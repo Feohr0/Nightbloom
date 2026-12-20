@@ -50,10 +50,13 @@ public class IslandManager : MonoBehaviour
     [SerializeField] Vector3 spawnOrigin = new Vector3(0f, 200f, 0f);
     [SerializeField] bool requireAllEnemiesDefeated = false;
 
-    [Header("Oyuncu Doğma Noktası")]
-    [Tooltip("Oyuncunun X ve Y konumu adanın Player Spawn noktasından gelir. Açıksa Z konumu her doğmada (her seviye, ışınlanma, ölüm sonrası yükleme) aşağıdaki değer olur.")]
-    [SerializeField] bool overrideSpawnZ = true;
-    [SerializeField] float spawnWorldZ = -3.78f;
+    // Oyuncunun X ve Y konumu adanın Player Spawn noktasından gelir.
+    // Z konumu HER doğmada (her seviye, ışınlanma, ölüm sonrası yükleme) zorla bu değer olur.
+    // Inspector'dan bağımsız sabit: sahnedeki eski serialize değerleri bunu bozamaz.
+    const float PlayerSpawnZ = -3.78f;
+
+    // Düşmanlar da dünya (global) Z konumunda -3.78'de doğar. Başka spawn scriptleri de kullanabilsin diye public.
+    public const float EnemySpawnZ = -3.78f;
 
     [Header("Sabit Seviyeler (sırayla)")]
     [Tooltip("Çift adımlarda (0, 2, 4...) sırayla kullanılır; içeriği kendi prefab'ından gelir.")]
@@ -468,6 +471,8 @@ public class IslandManager : MonoBehaviour
         BuildIsland(theme, plan, player);
         SaveProgress();
         yield return null;
+        ForcePlayerZ(player);   // ışınlanma/fizik bir kare sonra Z'yi değiştirdiyse düzelt
+        ForceEnemiesZ();        // düşmanlar Start'ta kayıt oluyorsa onları da yakala
         yield return Fade(0f);
 
         traveling = false;
@@ -485,6 +490,7 @@ public class IslandManager : MonoBehaviour
         current.Build();
 
         if (plan != null) current.SpawnEnemies(plan.enemies);
+        ForceEnemiesZ();
 
         lastTheme = theme;
         currentPlan = plan;
@@ -494,13 +500,7 @@ public class IslandManager : MonoBehaviour
             Vector3 spawn = ResolvePlayerSpawn(current);
             player.ClearNet();   // ağ yeni adaya taşınmasın
             player.TeleportTo(spawn);
-
-            if (overrideSpawnZ)
-            {
-                Vector3 p = player.transform.position;
-                p.z = spawnWorldZ;
-                player.transform.position = p;
-            }
+            ForcePlayerZ(player);
 
             // Saldırı sırasında ışınlanıldıysa (ör. Elite'e vururken) yarım kalan saldırı/animasyon yeni adaya taşınmasın
             PlayerCombat combat = player.GetComponent<PlayerCombat>();
@@ -515,7 +515,7 @@ public class IslandManager : MonoBehaviour
     }
 
     // Oyuncunun doğacağı nokta: önce Island.playerSpawn, yoksa adanın içinde adında "player" ve "spawn" geçen child, o da yoksa spawnOrigin.
-    // X ve Y bu noktadan gelir; Z, açıksa her zaman spawnWorldZ olur.
+    // X ve Y bu noktadan gelir; Z her zaman PlayerSpawnZ (-3.78) olur.
     Vector3 ResolvePlayerSpawn(Island island)
     {
         Transform point = island.playerSpawn;
@@ -537,10 +537,51 @@ public class IslandManager : MonoBehaviour
         }
 
         Vector3 spawn = point != null ? point.position : spawnOrigin;
-        if (overrideSpawnZ) spawn.z = spawnWorldZ;
+        spawn.z = PlayerSpawnZ;
 
         Debug.Log($"IslandManager: '{island.name}' kuruldu. Oyuncu dünya konumu {spawn} noktasına taşınıyor.");
         return spawn;
+    }
+
+    /// <summary>Verilen objenin dünya Z konumunu EnemySpawnZ yapar; X ve Y'ye dokunmaz. Sonradan doğan düşmanlar (çağrılan minion vb.) için de kullanılabilir.</summary>
+    public static void ApplyEnemyZ(Transform t)
+    {
+        if (t == null) return;
+
+        Vector3 p = t.position;
+        if (Mathf.Approximately(p.z, EnemySpawnZ)) return;
+
+        p.z = EnemySpawnZ;
+        t.position = p;
+    }
+
+    // Sahnedeki tüm düşmanların + güncel adanın altındaki düşmanların Z'sini zorlar.
+    // EnemyController kayıt listesi Start'ta doluyorsa kaçırılanlar için ada hiyerarşisi de taranır.
+    void ForceEnemiesZ()
+    {
+        foreach (var e in EnemyController.allEnemies)
+        {
+            if (e == null) continue;
+            ApplyEnemyZ(e.transform);
+        }
+
+        if (current != null)
+        {
+            foreach (EnemyController e in current.GetComponentsInChildren<EnemyController>(true))
+                ApplyEnemyZ(e.transform);
+        }
+    }
+
+    // Oyuncunun Z konumunu zorla PlayerSpawnZ yapar; X ve Y'ye dokunmaz.
+    void ForcePlayerZ(PlayerController player)
+    {
+        if (player == null) return;
+
+        Vector3 p = player.transform.position;
+        if (Mathf.Approximately(p.z, PlayerSpawnZ)) return;
+
+        p.z = PlayerSpawnZ;
+        player.transform.position = p;
     }
 
     // ---------------- Kayıt ----------------
@@ -587,6 +628,7 @@ public class IslandManager : MonoBehaviour
         // Henüz hiçbir adaya gidilmeden alınmış kayıt: sadece oyuncu verisi yüklenir
         if (data.level <= 0)
         {
+            ForcePlayerZ(player);
             yield return Fade(0f);
             traveling = false;
             if (loadFirstIslandOnStart) TravelToNext();
@@ -611,6 +653,8 @@ public class IslandManager : MonoBehaviour
             yield return null;
         }
 
+        ForcePlayerZ(player);
+        ForceEnemiesZ();
         yield return Fade(0f);
         traveling = false;
     }

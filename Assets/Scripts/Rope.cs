@@ -32,6 +32,8 @@ public class Rope : MonoBehaviour
 
     [Header("Tutunma")]
     [SerializeField] float gripInset = 0.2f;              // el, oyuncu collider'ının tepesinden bu kadar aşağıda
+    [Tooltip("Oyuncunun eli ipe en fazla bu kadar yakınken tutunur. Küçültürsen ipe daha yakından tutunulur.")]
+    [SerializeField] float maxGrabDistance = 0.35f;
     [Tooltip("Açık: sadece havadayken (zıplarken/düşerken) tutunur. Kapalı: yerde ipin içine yürüyen de tutunur.")]
     [SerializeField] bool requireAirborne = true;
     [SerializeField] float regrabDelay = 0.4f;            // bıraktıktan sonra aynı ipe tekrar tutunma beklemesi
@@ -294,7 +296,12 @@ public class Rope : MonoBehaviour
         Vector2 grip = new Vector2(b.center.x, b.max.y - gripInset);
 
         float t = ClosestT(Pivot, PointAt(length), grip);
-        Attach(Mathf.Clamp(t * length, minGrabLength, length), b);
+        float grabLen = Mathf.Clamp(t * length, minGrabLength, length);
+
+        // El (grip) noktası ipe yeterince yakın değilse tutunma: trigger geniş olsa bile uzaktan yakalamasın
+        if (Vector2.Distance(grip, PointAt(grabLen)) > maxGrabDistance) return;
+
+        Attach(grabLen, b);
     }
 
     static float ClosestT(Vector2 a, Vector2 b, Vector2 p)

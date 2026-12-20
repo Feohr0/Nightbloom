@@ -173,6 +173,8 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
     [SerializeField] string dieTrigger = "Die";
     [SerializeField] float damageReactTime = 0.35f;
     [SerializeField] float damageAnimCooldown = 0.5f;
+    [Tooltip("Boss bir animasyonu bitirip çıkış geçişi olmadığı için son karede asılı kalırsa, bu süre (sn) sonra Idle'a zorla döndürülür.")]
+    [SerializeField] float stuckAnimTimeout = 0.35f;
 
     [Header("Ses")]
     [SerializeField] AudioSource audioSource;
@@ -225,6 +227,9 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
     bool heldPlayer;
     bool playerLockedByBoss;
     float nextDecisionTime;
+    Coroutine hookCo;          // takılırsa durdurabilmek için hook coroutine'i
+    int idleStateHash;         // boss'un başlangıç (Idle) state'i; takılınca buraya dönülür
+    float stuckSince = -1f;
 
     int lastAttack = -1;
 
@@ -247,6 +252,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         hp = maxHp;
         rb = GetComponent<Rigidbody2D>();
         if (animator == null) animator = GetComponentInChildren<Animator>();
+        if (animator != null) animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;   // ekran dışındayken animasyon donmasın
 
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
         if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
@@ -283,9 +289,25 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         if (chainRoot != null) Destroy(chainRoot);
     }
 
+    void OnEnable()
+    {
+        if (isDead) return;
+
+        // Obje kapanıp açılınca coroutine'ler ölmüş olur; kilitler açık kalırsa boss sonsuza kadar takılırdı
+        busy = false;
+        stuckSince = -1f;
+        SetAnimSpeed(1f);
+        ResetHook();           // hook henüz kurulmadıysa (ilk açılış) hiçbir şey yapmaz
+        ClearAnimTriggers();
+    }
+
     void OnDisable()
     {
         ReleasePlayerState();
+
+        if (isDead) return;
+        busy = false;
+        hookCo = null;
     }
 
     void CachePlayer()
@@ -308,13 +330,19 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
 
         if (!introStarted)
         {
+            CaptureIdleState();
             Stop();   // arenaya girilene kadar olduğu yerde dur
             if (PlayerInArena()) StartCoroutine(IntroRoutine());
             return;
         }
 
-        if (!fightStarted || busy) return;
+        if (!fightStarted || busy)
+        {
+            stuckSince = -1f;
+            return;
+        }
 
+        WatchAnimatorStuck();
         FacePlayer();
 
         if (Time.time < nextDecisionTime)
@@ -595,6 +623,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         Stop();
         FacePlayer();
         SetAnimSpeed(AttackTempo);
+        ClearAnimTriggers();   // bekleyen Damage vb. trigger'lar saldırı animasyonunu bozmasın
         Trigger(data.trigger);
         PlaySound(data.startSound);
 
@@ -602,8 +631,18 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         bool throwDone = false;
         float t = 0f;
 
+        // Güvenlik: bir şey takılırsa (hook coroutine'i hata verip hookActive açık kalırsa vb.) saldırı sonsuza kadar sürmesin
+        float failSafeEnd = Time.time + data.duration / AttackTempo + hookMaxFlightTime + hookMaxPullTime + 3f;
+        bool timedOut = false;
+
         while (t < data.duration || hookActive)
         {
+            if (Time.time > failSafeEnd)
+            {
+                timedOut = true;
+                break;
+            }
+
             if (!hitDone && t >= data.hitTime)
             {
                 hitDone = true;
@@ -620,9 +659,18 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
             yield return null;
         }
 
+        if (timedOut)
+        {
+            Debug.LogWarning("BossController: '" + data.name + "' saldırısı beklenenden uzun sürdü, kilitler zorla açıldı.", this);
+            if (hookCo != null) { StopCoroutine(hookCo); hookCo = null; }
+            ReleasePlayerState();
+            ResetHook();
+        }
+
         if (heldPlayer) ReleaseHeldPlayer();
 
         SetAnimSpeed(1f);
+        ClearAnimTriggers();   // tüketilmemiş trigger sonradan eski animasyonu oynatmasın
         data.nextTime = Time.time + data.cooldown * pauseMult / AttackTempo;
         nextDecisionTime = Time.time + (hookConnected ? hookFollowUpDelay : decisionDelay * pauseMult) / AttackTempo;
         busy = false;
@@ -763,7 +811,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
     void TryHook(AttackData data)
     {
         if (hookActive) return;
-        StartCoroutine(HookRoutine(data));
+        hookCo = StartCoroutine(HookRoutine(data));
     }
 
     IEnumerator HookRoutine(AttackData data)
@@ -819,6 +867,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         PlaySound(hookRetractClip);
         yield return HookRetractRoutine(pos);
         ResetHook();
+        hookCo = null;
     }
 
     IEnumerator HookPullRoutine(AttackData data)
@@ -1022,6 +1071,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
 
     Vector2 PlayerCenter()
     {
+        if (player == null) return (Vector2)transform.position + Vector2.up * 0.5f;
         if (playerCol != null && playerCol.enabled) return playerCol.bounds.center;
         return (Vector2)player.position + Vector2.up * 0.5f;
     }
@@ -1134,6 +1184,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         if (!busy && Time.time >= nextDamageAnimTime)
         {
             nextDamageAnimTime = Time.time + damageAnimCooldown;
+            ClearAnimTriggers();
             Trigger(damageTrigger);
             nextDecisionTime = Mathf.Max(nextDecisionTime, Time.time + damageReactTime / AttackTempo);
         }
@@ -1160,12 +1211,7 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
         SetVelocityAnim(0f);
 
         // Bekleyen diğer trigger'lar ölüm animasyonunu bölmesin
-        if (animator != null)
-        {
-            if (animParams.Contains(damageTrigger)) animator.ResetTrigger(damageTrigger);
-            foreach (AttackData a in attacks)
-                if (animParams.Contains(a.trigger)) animator.ResetTrigger(a.trigger);
-        }
+        ClearAnimTriggers();
         Trigger(dieTrigger);
         PlayDeathSound();
 
@@ -1244,6 +1290,62 @@ public class BossController : MonoBehaviour, IDamageable, IHealthBarTarget
     {
         if (animator != null && !string.IsNullOrEmpty(triggerName) && animParams.Contains(triggerName))
             animator.SetTrigger(triggerName);
+    }
+
+    // Bekleyen (tüketilmemiş) Damage ve saldırı trigger'larını siler; Die trigger'ına dokunmaz.
+    void ClearAnimTriggers()
+    {
+        if (animator == null || animParams.Count == 0) return;
+
+        if (animParams.Contains(damageTrigger)) animator.ResetTrigger(damageTrigger);
+        foreach (AttackData a in attacks)
+            if (a != null && animParams.Contains(a.trigger)) animator.ResetTrigger(a.trigger);
+    }
+
+    // Boss arenaya girmeden önce Idle'dadır: o anki state kaydedilir, takılınca buraya dönülür.
+    void CaptureIdleState()
+    {
+        if (idleStateHash != 0 || animator == null || animator.runtimeAnimatorController == null) return;
+        if (animator.IsInTransition(0)) return;
+
+        int h = animator.GetCurrentAnimatorStateInfo(0).shortNameHash;
+        if (h != 0) idleStateHash = h;
+    }
+
+    // Döngüsüz bir animasyon bitmiş ama Animator'da çıkış geçişi yoksa boss son karede asılı kalır.
+    // Boss meşgul değilken bu durum Stuck Anim Timeout süresince sürerse Idle'a zorla döndürülür.
+    void WatchAnimatorStuck()
+    {
+        if (animator == null || idleStateHash == 0 || animator.runtimeAnimatorController == null) return;
+
+        AnimatorStateInfo st = animator.GetCurrentAnimatorStateInfo(0);
+        bool holdingLastFrame = !animator.IsInTransition(0)
+                                && !st.loop
+                                && st.shortNameHash != idleStateHash
+                                && st.normalizedTime >= 1f;
+
+        if (!holdingLastFrame)
+        {
+            stuckSince = -1f;
+            return;
+        }
+
+        if (stuckSince < 0f)
+        {
+            stuckSince = Time.time;
+            return;
+        }
+
+        if (Time.time - stuckSince < stuckAnimTimeout) return;
+
+        stuckSince = -1f;
+
+        AnimatorClipInfo[] clips = animator.GetCurrentAnimatorClipInfo(0);
+        string clipName = clips.Length > 0 && clips[0].clip != null ? clips[0].clip.name : "?";
+        Debug.LogWarning("BossController: '" + clipName + "' animasyonu bittikten sonra Animator'da çıkış geçişi yok, boss Idle'a döndürüldü. Animator Controller'da bu state'ten Idle'a geçiş (Has Exit Time) eklemen en doğrusu.", this);
+
+        ClearAnimTriggers();
+        animator.CrossFadeInFixedTime(idleStateHash, 0.1f);
     }
 
     void OnDrawGizmosSelected()

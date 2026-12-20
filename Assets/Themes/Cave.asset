@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Cave
   m_EditorClassIdentifier: Assembly-CSharp::IslandTheme
   themeName: Cave
-  islandPrefab: {fileID: 4112953233646722681, guid: 09acb09861d0e474da74b0ebe0b17c9b, type: 3}
+  islandPrefab: {fileID: 4894240208194834571, guid: 09acb09861d0e474da74b0ebe0b17c9b, type: 3}

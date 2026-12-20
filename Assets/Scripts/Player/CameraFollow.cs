@@ -85,7 +85,7 @@ public class CameraFollow : MonoBehaviour
         if (cam == null) cam = Camera.main;
         if (cam != null)
         {
-            baseZoom = GetZoom();
+            //baseZoom = GetZoom();
             camOffset = cam.transform.position - transform.position;
         }
     }
@@ -97,7 +97,7 @@ public class CameraFollow : MonoBehaviour
     /// Kamerayı hedefe odaklar ve zoom yapar, holdTime saniye sonra oyuncuya geri döner.
     /// zoomFactor: 0.6 = normal görüş alanının %60'ı (küçük değer daha yakın).
     /// </summary>
-    public void FocusOn(Transform target, float zoomFactor = 0.6f, float holdTime = 2f)
+    /*public void FocusOn(Transform target, float zoomFactor = 0.6f, float holdTime = 2f)
     {
         if (target == null || cam == null) return;
 
@@ -139,7 +139,7 @@ public class CameraFollow : MonoBehaviour
     {
         if (cam.orthographic) cam.orthographicSize = value;
         else cam.fieldOfView = value;
-    }
+    }*/
 
     /// <summary>Kamerayı anında oyuncunun üstüne taşır (ışınlanma sonrası). Alt Y sınırı da yeni konuma göre sıfırlanır.</summary>
     public void SnapToPlayer()

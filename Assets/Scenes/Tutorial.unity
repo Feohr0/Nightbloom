@@ -617,6 +617,10 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7186760796799870721, guid: 986a5d75819e3c24c91c0b391538cbb4, type: 3}
+      propertyPath: Weapon
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 8042572222584647050, guid: 986a5d75819e3c24c91c0b391538cbb4, type: 3}
       propertyPath: buyUI
       value: 
@@ -796,8 +800,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IslandManager
   spawnOrigin: {x: 0, y: 200, z: 0}
   requireAllEnemiesDefeated: 1
-  overrideSpawnZ: 1
-  spawnWorldZ: -3.78
   fixedThemes:
   - {fileID: 11400000, guid: 2196f4ba03758ef46ba63bc2b225eb92, type: 2}
   - {fileID: 11400000, guid: 86b20639d21ebce4ba3204e334dac9d4, type: 2}
@@ -847,8 +849,8 @@ MonoBehaviour:
   deleteSaveOnGameEnd: 1
   respawnDelay: 1
   testOnStart: 0
-  testTheme: {fileID: 0}
-  testEnemyPlanIndex: -1
+  testTheme: {fileID: 11400000, guid: 86b20639d21ebce4ba3204e334dac9d4, type: 2}
+  testEnemyPlanIndex: 1
   fade: {fileID: 0}
   fadeTime: 0.3
 --- !u!114 &4594676352686094104
