@@ -35,7 +35,11 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -3.78}
+<<<<<<< Updated upstream:Assets/Scenes/Player.prefab
   m_LocalScale: {x: 1.2, y: 1.2, z: 1.2}
+=======
+  m_LocalScale: {x: 1, y: 1, z: 1}
+>>>>>>> Stashed changes:Assets/Player.prefab
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 4419750464204282120}
@@ -339,9 +343,16 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   invulnerableWhileRolling: 1
+<<<<<<< Updated upstream:Assets/Scenes/Player.prefab
   compass: {fileID: 7264976493606954889}
   normalcollider: {fileID: 2535145685727246489}
   col: {fileID: 4567501708940406460}
+=======
+  compass: {fileID: 5857594664259016146}
+  normalcollider: {fileID: 7686572071869267426}
+  col: {fileID: 1173084905944565547}
+  rollHeightRatio: 0.5
+>>>>>>> Stashed changes:Assets/Player.prefab
   smallsize: 0.5
   inventory: {fileID: 0}
   ground:
@@ -350,7 +361,13 @@ MonoBehaviour:
   inv: {fileID: 2392241220826859491}
   collecting: 0
   isAttacking: 0
+<<<<<<< Updated upstream:Assets/Scenes/Player.prefab
 --- !u!114 &2392241220826859491
+=======
+  ropeSwingTrigger: Swing
+  ropeBoolParam: OnRope
+--- !u!114 &4023939058796565890
+>>>>>>> Stashed changes:Assets/Player.prefab
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -453,6 +470,18 @@ PrefabInstance:
     m_TransformParent: {fileID: 1464869350863263291}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 53b44b6b721c9064798d593497429b77, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 53b44b6b721c9064798d593497429b77, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 53b44b6b721c9064798d593497429b77, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 53b44b6b721c9064798d593497429b77, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
@@ -491,6 +520,10 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: 53b44b6b721c9064798d593497429b77, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 53b44b6b721c9064798d593497429b77, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 53b44b6b721c9064798d593497429b77, type: 3}
       propertyPath: m_Name
