@@ -34,10 +34,9 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -80.3, y: -12.984817, z: 1}
-  m_LocalScale: {x: 1.5, y: 1.5, z: 1.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
-  m_Children:
-  - {fileID: 1029140935030790909}
+  m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1622438430767857149
@@ -241,11 +240,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be731dc686de8e64aabbc95392161db4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCombat
-  animator: {fileID: 6388376888413192327}
+  animator: {fileID: 0}
   attackRange: 0
   enemyLayer:
     serializedVersion: 2
     m_Bits: 64
+  swingVfx: {fileID: 0}
+  hitVfx: {fileID: 0}
+  vfxSortingOffset: 1
+  vfxMinForward: 0.5
+  healthFill: {fileID: 0}
+  healthSmoothSpeed: 2
+  maxHealth: 0
+  audioSource: {fileID: 0}
+  sfxVolume: 1
+  swingClip: {fileID: 0}
+  hitClip: {fileID: 0}
+  hurtClip: {fileID: 0}
+  deathClip: {fileID: 0}
+  dieTrigger: Die
+  deathStunDuration: 10
+  attackTempo: 1
+  animFrameRate: 24
+  attackIndex0Frames: 7
+  attackIndex1Frames: 18
+  hitNormalizedTime: 1
+  swingVfxNormalizedTime: 0
+  attackSpeedParam: AttackSpeed
 --- !u!114 &2745276183870133530
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -258,22 +279,78 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 06f1a04d07c7f9348bf9b75bad15c1ba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  anim: {fileID: 6388376888413192327}
+  anim: {fileID: 0}
   playerHp: 100
-  jumpPower: 6
+  gold: 0
   speed: 5
+  groundAccel: 60
+  groundDecel: 50
+  airAccel: 40
+  airDecel: 25
+  turnMultiplier: 1.5
+  inputDeadzone: 0.15
+  maxSlopeAngle: 55
+  slopeCheckDistance: 0.5
+  jumpVelocity: 14
+  riseGravity: 3
+  fallGravity: 5.5
+  jumpCutGravity: 9
+  maxFallSpeed: 22
+  coyoteTime: 0.1
+  jumpBufferTime: 0.1
+  jumpDelay: 0.3
+  apexThreshold: 1.5
+  apexGravityMult: 0.55
+  apexSpeedBonus: 1.1
+  climbSpeed: 4
+  climbAccel: 40
+  climbEnterThreshold: 0.5
+  climbRegrabDelay: 0.25
+  topExitBoost: 6
+  climbActionName: 
+  debugClimb: 0
+  netStruggleReduction: 0.25
   distance: 5
+  rollDuration: 0.6
+  rollSpeedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0.3
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  invulnerableWhileRolling: 1
   compass: {fileID: 5689725116535251933}
   normalcollider: {fileID: 2692971623911355241}
   col: {fileID: 3403911842885594118}
+  rollHeightRatio: 0.5
   smallsize: 0.5
   inventory: {fileID: 8210154515226810744, guid: 76021b34793bc624b935a0896a0f1a5a, type: 3}
   ground:
     serializedVersion: 2
     m_Bits: 8
+  inv: {fileID: 2639869645100306806}
   collecting: 0
   isAttacking: 0
-  inv: {fileID: 2639869645100306806}
+  ropeSwingTrigger: Swing
+  ropeBoolParam: OnRope
 --- !u!114 &2639869645100306806
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -318,94 +395,6 @@ MonoBehaviour:
   - {fileID: 0}
   activeSlot: {fileID: 0}
   equippedWeapon: {fileID: 0}
-  hand: {fileID: 2069140962869439424}
+  hand: {fileID: 0}
   usedWeapon: {fileID: 0}
   gold: 0
---- !u!1001 &703273231623109910
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 6501036594260530689}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: -90
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_Name
-      value: Player
-      objectReference: {fileID: 0}
-    - target: {fileID: 5866666021909216657, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-      propertyPath: m_Controller
-      value: 
-      objectReference: {fileID: 9100000, guid: 89ba39dc59d5a04449f1909dc4e3275e, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
---- !u!4 &1029140935030790909 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-  m_PrefabInstance: {fileID: 703273231623109910}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &2069140962869439424 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1546309143259076310, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-  m_PrefabInstance: {fileID: 703273231623109910}
-  m_PrefabAsset: {fileID: 0}
---- !u!95 &6388376888413192327 stripped
-Animator:
-  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 58d47a132c9dc6c429285fa4aec1dd22, type: 3}
-  m_PrefabInstance: {fileID: 703273231623109910}
-  m_PrefabAsset: {fileID: 0}

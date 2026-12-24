@@ -60,7 +60,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 110.56242, y: -28.6727, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.3, y: 1.3, z: 1.3}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4275689293706270168}
@@ -101,7 +101,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0.24283218, y: 2.062625}
+  m_Offset: {x: 0.24283218, y: 1.0637442}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -111,7 +111,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.4856644, y: 6.4903584}
+  m_Size: {x: 1.4856644, y: 4.4925976}
   m_EdgeRadius: 0
 --- !u!114 &1967883366190162697
 MonoBehaviour:
@@ -176,14 +176,13 @@ MonoBehaviour:
   bulletSpeed: 9
   bulletLifetime: 2.5
   shotWindup: 0.5
-  burstCount: 1
-  burstInterval: 0.18
   reloadTime: 2.5
   aimLead: 0.8
   spreadAngle: 3
   rollBeforeShoot: 1
   rollDistance: 7
   rollDuration: 0.6
+  minRollDistance: 1
   moveWithCode: 1
   meleeDamage: 12
   meleeWindup: 0.35
@@ -209,6 +208,8 @@ MonoBehaviour:
   sprite: {fileID: 0}
   shootTelegraphColor: {r: 1, g: 0.85, b: 0.3, a: 1}
   whipTelegraphColor: {r: 1, g: 0.3, b: 0.3, a: 1}
+  hurtReactionCooldown: 0.5
+  noHurtReactionWhileAttacking: 1
   animator: {fileID: 8058805263152592520}
   velocityParam: Velocity
   shootTrigger: Shoot
@@ -254,15 +255,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 477e04c61e451a6428237bbdc8b756c7, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.5
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 477e04c61e451a6428237bbdc8b756c7, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.5
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 477e04c61e451a6428237bbdc8b756c7, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.5
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 477e04c61e451a6428237bbdc8b756c7, type: 3}
       propertyPath: m_LocalPosition.x

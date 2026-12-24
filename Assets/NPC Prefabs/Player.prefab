@@ -1,5 +1,37 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &128867872919465682
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: dfc5b44ad4e4303429129462ec8d403f, type: 3}
+  m_PrefabInstance: {fileID: 939208828897858435}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 757172125510628456}
+  - component: {fileID: 1776883055443091378}
+  m_Layer: 0
+  m_Name: 'Player (Missing Prefab with guid: dfc5b44ad4e4303429129462ec8d403f)'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &757172125510628456
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: dfc5b44ad4e4303429129462ec8d403f, type: 3}
+  m_PrefabInstance: {fileID: 939208828897858435}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 128867872919465682}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5864338947155183432}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!1 &2140652269912215172
 GameObject:
   m_ObjectHideFlags: 0
@@ -34,7 +66,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -83.12, y: -15.180728, z: 0}
-  m_LocalScale: {x: 1.5, y: 1.5, z: 1.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 757172125510628456}
@@ -246,6 +278,28 @@ MonoBehaviour:
   enemyLayer:
     serializedVersion: 2
     m_Bits: 64
+  swingVfx: {fileID: 0}
+  hitVfx: {fileID: 0}
+  vfxSortingOffset: 1
+  vfxMinForward: 0.5
+  healthFill: {fileID: 0}
+  healthSmoothSpeed: 2
+  maxHealth: 0
+  audioSource: {fileID: 0}
+  sfxVolume: 1
+  swingClip: {fileID: 0}
+  hitClip: {fileID: 0}
+  hurtClip: {fileID: 0}
+  deathClip: {fileID: 0}
+  dieTrigger: Die
+  deathStunDuration: 10
+  attackTempo: 1
+  animFrameRate: 24
+  attackIndex0Frames: 7
+  attackIndex1Frames: 18
+  hitNormalizedTime: 1
+  swingVfxNormalizedTime: 0
+  attackSpeedParam: AttackSpeed
 --- !u!114 &7672385819258319940
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -260,20 +314,76 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
   anim: {fileID: 1776883055443091378}
   playerHp: 100
-  jumpPower: 8
+  gold: 0
   speed: 5
+  groundAccel: 60
+  groundDecel: 50
+  airAccel: 40
+  airDecel: 25
+  turnMultiplier: 1.5
+  inputDeadzone: 0.15
+  maxSlopeAngle: 55
+  slopeCheckDistance: 0.5
+  jumpVelocity: 14
+  riseGravity: 3
+  fallGravity: 5.5
+  jumpCutGravity: 9
+  maxFallSpeed: 22
+  coyoteTime: 0.1
+  jumpBufferTime: 0.1
+  jumpDelay: 0.3
+  apexThreshold: 1.5
+  apexGravityMult: 0.55
+  apexSpeedBonus: 1.1
+  climbSpeed: 4
+  climbAccel: 40
+  climbEnterThreshold: 0.5
+  climbRegrabDelay: 0.25
+  topExitBoost: 6
+  climbActionName: 
+  debugClimb: 0
+  netStruggleReduction: 0.25
   distance: 5
+  rollDuration: 0.6
+  rollSpeedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0.3
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  invulnerableWhileRolling: 1
   compass: {fileID: 1798013601773925105}
   normalcollider: {fileID: 4906841478243687146}
   col: {fileID: 5075062616590003203}
+  rollHeightRatio: 0.5
   smallsize: 0.5
   inventory: {fileID: 0}
   ground:
     serializedVersion: 2
     m_Bits: 8
+  inv: {fileID: 4365174846921313183}
   collecting: 0
   isAttacking: 0
-  inv: {fileID: 4365174846921313183}
+  ropeSwingTrigger: Swing
+  ropeBoolParam: OnRope
 --- !u!114 &4365174846921313183
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -318,7 +428,7 @@ MonoBehaviour:
   - {fileID: 0}
   activeSlot: {fileID: 0}
   equippedWeapon: {fileID: 0}
-  hand: {fileID: 3844750600268528990}
+  hand: {fileID: 0}
   usedWeapon: {fileID: 0}
   gold: 100
 --- !u!1001 &939208828897858435
@@ -393,11 +503,6 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1776883055443091378}
   m_SourcePrefab: {fileID: 100100000, guid: dfc5b44ad4e4303429129462ec8d403f, type: 3}
---- !u!1 &128867872919465682 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: dfc5b44ad4e4303429129462ec8d403f, type: 3}
-  m_PrefabInstance: {fileID: 939208828897858435}
-  m_PrefabAsset: {fileID: 0}
 --- !u!95 &1776883055443091378
 Animator:
   serializedVersion: 7
@@ -420,13 +525,3 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!4 &757172125510628456 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: dfc5b44ad4e4303429129462ec8d403f, type: 3}
-  m_PrefabInstance: {fileID: 939208828897858435}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &3844750600268528990 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4058852915679833821, guid: dfc5b44ad4e4303429129462ec8d403f, type: 3}
-  m_PrefabInstance: {fileID: 939208828897858435}
-  m_PrefabAsset: {fileID: 0}

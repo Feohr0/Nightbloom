@@ -848,8 +848,8 @@ MonoBehaviour:
   mainMenuScene: MainMenu
   deleteSaveOnGameEnd: 1
   respawnDelay: 1
-  testOnStart: 0
-  testTheme: {fileID: 11400000, guid: 86b20639d21ebce4ba3204e334dac9d4, type: 2}
+  testOnStart: 1
+  testTheme: {fileID: 11400000, guid: 999221c5b96afb24681777876d133706, type: 2}
   testEnemyPlanIndex: 1
   fade: {fileID: 0}
   fadeTime: 0.3
@@ -924,15 +924,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2896263002595326783, guid: 9bd568a1ffec87747a0362e6859ec01b, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.2
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2896263002595326783, guid: 9bd568a1ffec87747a0362e6859ec01b, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.2
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2896263002595326783, guid: 9bd568a1ffec87747a0362e6859ec01b, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.2
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2896263002595326783, guid: 9bd568a1ffec87747a0362e6859ec01b, type: 3}
       propertyPath: m_LocalPosition.x
