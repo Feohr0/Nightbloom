@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4832b59282b61934481e8a1eaccc2374, type: 3}
+  m_Name: Cutlass
+  m_EditorClassIdentifier: Assembly-CSharp::Weapon
+  weaponName: Cutlass
+  weaponIcon: {fileID: -2098813200, guid: 5338fb4de82921349b8ffdc3b76dc2a1, type: 3}
+  attackSpeed: 2.3
+  attackDamage: 1.3
+  type: 1
+  VFXclip: {fileID: 7144492385463394911, guid: 454b4d7dd4d65724b8fb8c6b6f51aa90, type: 3}
+  dropWeight: 5
+  weaponModel: {fileID: 4043713304123831868, guid: d2db0034c08ec424a95a107f3e015a09, type: 3}
+  buyCost: 100
+  sellCost: 40
+  rarity: 0
