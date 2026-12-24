@@ -3,30 +3,37 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Sallanan, ESNEMEZ ip (sabit uzunlukta sarkaç). İp tek bir sprite'tır, uzamaz/kısalmaz, sadece döner.
-///  - Sallanma noktası (pivot) OTOMATİK: ip Sprite Renderer'ının en tepe noktasıdır (pivotInset kadar altı).
+/// Sallanan, ESNEMEZ ip (sabit uzunlukta sarkaç). Görsel parçalardan oyun başında kurulur.
+///  - Sallanma noktası (pivot) bu objenin konumudur.
 ///  - Karakter ipin trigger collider'ına girince (zıplayarak ya da düşerek) ipi tutar.
 ///  - Tutunurken Climb trigger'ı atılır, döngülü Climb animasyonu İLK KAREDE dondurulur,
 ///    karakter ipten ayrılana kadar öyle kalır.
 ///  - Sağ/sol tuşu ile salınım büyütülür. Space ile istenen anda ipten atlanır (sallanma hızı korunur).
 ///  - Aşağı tuşu (dropWithDown) zıplamadan bırakır.
 ///
-/// Kurulum: Rope, SpriteRenderer ve trigger Collider2D AYNI objede olsun (script eklenince collider otomatik kurulur).
-/// İp sahnede dik aşağı sarkar durumda, rotasyonu 0 olmalı.
+/// Kurulum: Rope ve trigger BoxCollider2D aynı objede (Scale 1, Rotation 0), parça sprite'ları Inspector'dan atanır.
+/// Fizik tek sarkaçtır, parçalarda Rigidbody/HingeJoint OLMAMALI.
 /// </summary>
 public class Rope : MonoBehaviour
 {
+    [Header("Parça Sprite'ları")]
+    [SerializeField] Sprite anchorSprite;                 // tavan bağlantısı (opsiyonel, dönmez)
+    [SerializeField] Sprite middleSprite;                 // tekrar eden parça (zorunlu)
+    [Tooltip("Opsiyonel yıpranmış parçalar, her 'Variant Every' parçada bir kullanılır.")]
+    [SerializeField] Sprite[] variantSprites;
+    [SerializeField, Min(2)] int variantEvery = 4;
+    [SerializeField] Sprite endSprite;                    // alt uç (opsiyonel)
+
     [Header("İp (esnemez)")]
-    [Tooltip("İpin sprite'ı. Boşsa bu objedeki, yoksa child'daki SpriteRenderer bulunur.")]
-    [SerializeField] SpriteRenderer ropeSprite;
-    [Tooltip("İpin trigger collider'ı (Is Trigger açık, sprite ile birlikte dönmesi için sprite objesinde ya da child'ında olmalı). Boşsa otomatik bulunur.")]
-    [SerializeField] Collider2D grabTrigger;
-    [Tooltip("Sallanma noktası, sprite'ın en tepesinden bu kadar aşağıdadır. 0 = tam tepe noktası.")]
-    [SerializeField] float pivotInset = 0.05f;
-    [Tooltip("Açıksa uzunluk = sallanma noktası ile sprite'ın alt ucu arası.")]
-    [SerializeField] bool lengthFromSprite = true;
-    [Tooltip("Sprite yoksa ya da Length From Sprite kapalıysa kullanılır.")]
-    [SerializeField] float length = 6f;
+    [SerializeField, Min(1)] int segmentCount = 10;
+    [Tooltip("Parçaların üst üste binme payı (dünya birimi). 16 PPU'da 1 piksel = 0.0625.")]
+    [SerializeField] float segmentOverlap = 0.0625f;
+    [SerializeField] string sortingLayerName = "Default";
+    [SerializeField] int sortingOrder = 0;
+    [Tooltip("Tutulan noktanın altı (boştayken tüm ip) sallanma hızına göre bu kadar derece geride kalır. 0 = dümdüz.")]
+    [SerializeField] float bendDegrees = 5f;
+    [Tooltip("Trigger'ın genişliği.")]
+    [SerializeField] float grabWidth = 0.8f;
     [SerializeField] float minGrabLength = 1.2f;          // pivota bundan yakın noktadan tutunulamaz
     [SerializeField, Range(-60f, 60f)] float startAngleDeg = 0f;
 
@@ -77,11 +84,15 @@ public class Rope : MonoBehaviour
     Rigidbody2D playerRb;
     Collider2D playerCol;
 
-    Transform swingT;          // dönen obje (sprite'ın objesi)
-    Transform pivotSpace;      // pivotun saklandığı uzay (swingT'nin parent'ı, yoksa dünya)
+    Transform swingT;          // dönen obje (bu obje)
+    Transform pivotSpace;      // pivotun saklandığı uzay (parent, yoksa dünya)
     Vector3 pivotLocal;
     Quaternion restRot;
-    Vector3 restOffset;        // pivottan sprite objesine ofset (dinlenme pozunda)
+    BoxCollider2D grabTrigger;
+    Transform anchorT;
+    readonly List<SpriteRenderer> segments = new List<SpriteRenderer>();
+    float length;
+    float bend;                // yumuşatılmış bükülme (derece)
 
     float angle;               // radyan, 0 = dik aşağı, + = sağ
     float angVel;
@@ -113,96 +124,124 @@ public class Rope : MonoBehaviour
     public bool IsAttached => attached;
     public Vector2 GripPoint => PointAt(effLen);
     public float GripLength => effLen;
-    // Script objeye eklenince sprite'a uygun bir trigger collider otomatik oluşturulur
+    // Script objeye eklenince trigger collider otomatik oluşturulur (boyutu oyun başında ayarlanır)
     void Reset()
     {
-        ropeSprite = GetComponent<SpriteRenderer>();
-
         BoxCollider2D box = GetComponent<BoxCollider2D>();
         if (box == null) box = gameObject.AddComponent<BoxCollider2D>();
         box.isTrigger = true;
-
-        if (ropeSprite != null && ropeSprite.sprite != null)
-        {
-            Bounds b = ropeSprite.localBounds;
-            box.size = new Vector2(Mathf.Max(b.size.x, 0.8f), b.size.y);   // zıplayınca yakalamak kolay olsun diye en az 0.8 geniş
-            box.offset = b.center;
-        }
-
-        grabTrigger = box;
     }
 
     void Start()
     {
-        if (ropeSprite == null || ropeSprite.sprite == null)
+        if (middleSprite == null)
         {
-            foreach (var sr in GetComponentsInChildren<SpriteRenderer>())
-            {
-                if (sr.sprite != null)
-                {
-                    ropeSprite = sr;
-                    break;
-                }
-            }
-        }
-
-        if (ropeSprite == null || ropeSprite.sprite == null)
-        {
-            string durum = ropeSprite == null ? "SpriteRenderer bulunamadı" : $"'{ropeSprite.name}' üzerindeki Sprite alanı boş";
-            Debug.LogError($"Rope ({name}): {durum}", this);
+            Debug.LogError($"Rope ({name}): Middle Sprite atanmamış.", this);
             enabled = false;
             return;
         }
 
-        swingT = ropeSprite.transform;
+        swingT = transform;
+        length = ComputeLength();
 
-        if (grabTrigger == null) grabTrigger = swingT.GetComponent<Collider2D>();
-        if (grabTrigger == null) grabTrigger = swingT.GetComponentInChildren<Collider2D>();
-        if (grabTrigger == null)
-        {
-            Debug.LogError("Rope: Trigger Collider2D yok. İp objesine BoxCollider2D ekle.", this);
-            enabled = false;
-            return;
-        }
+        // Eski tek parça ip sprite'ı kaldıysa gizlenir
+        if (TryGetComponent(out SpriteRenderer old)) old.enabled = false;
 
+        grabTrigger = GetComponent<BoxCollider2D>();
+        if (grabTrigger == null) grabTrigger = gameObject.AddComponent<BoxCollider2D>();
         grabTrigger.isTrigger = true;
-        if (!grabTrigger.transform.IsChildOf(swingT))
-            Debug.LogWarning("Rope: Trigger collider sprite ile birlikte dönmeyecek. Collider'ı sprite objesine ya da child'ına taşı.", this);
+        grabTrigger.size = new Vector2(grabWidth, length);
+        grabTrigger.offset = new Vector2(0f, -length * 0.5f);
 
         // Hareketli trigger'ın doğru çalışması için kinematic Rigidbody2D gerekir
         Rigidbody2D body = grabTrigger.attachedRigidbody;
-        if (body == null) body = swingT.gameObject.AddComponent<Rigidbody2D>();
+        if (body == null) body = gameObject.AddComponent<Rigidbody2D>();
         if (body.bodyType == RigidbodyType2D.Dynamic) body.bodyType = RigidbodyType2D.Kinematic;
         body.sleepMode = RigidbodySleepMode2D.NeverSleep;
 
-        // Sallanma noktası: sprite'ın en tepe noktası (otomatik)
-        ComputeSpritePoints(ropeSprite, pivotInset, out Vector3 top, out Vector3 bottom);
-
         pivotSpace = swingT.parent;
-        pivotLocal = pivotSpace != null ? pivotSpace.InverseTransformPoint(top) : top;
-
-        if (lengthFromSprite)
-        {
-            float spriteLen = Vector2.Distance(top, bottom);
-            if (spriteLen > minGrabLength) length = spriteLen;
-        }
+        pivotLocal = pivotSpace != null ? pivotSpace.InverseTransformPoint(swingT.position) : swingT.position;
+        restRot = swingT.rotation;
 
         angle = startAngleDeg * Mathf.Deg2Rad;
         effLen = length;
 
-        restRot = swingT.rotation;
-        restOffset = swingT.position - (Vector3)Pivot;
+        BuildSegments();
+        ApplySwing();
     }
 
-    /// <summary>Sprite'ın yerel sınırlarından en tepe (pivotInset kadar aşağısı) ve en alt orta noktayı dünya uzayında bulur.</summary>
-    static void ComputeSpritePoints(SpriteRenderer sr, float inset, out Vector3 top, out Vector3 bottom)
-    {
-        Bounds b = sr.localBounds;
-        Transform t = sr.transform;
-        float scaleY = Mathf.Max(0.0001f, Mathf.Abs(t.lossyScale.y));
+    float Spacing => Mathf.Max(0.01f, middleSprite.bounds.size.y - segmentOverlap);
 
-        top = t.TransformPoint(new Vector3(b.center.x, b.max.y - inset / scaleY, 0f));
-        bottom = t.TransformPoint(new Vector3(b.center.x, b.min.y, 0f));
+    float ComputeLength()
+    {
+        float tail = endSprite != null ? endSprite.bounds.size.y : segmentOverlap;
+        return Spacing * segmentCount + tail;
+    }
+
+    void BuildSegments()
+    {
+        int total = segmentCount + (endSprite != null ? 1 : 0);
+        int variant = 0;
+
+        for (int i = 0; i < total; i++)
+        {
+            Sprite sprite = middleSprite;
+            if (i >= segmentCount) sprite = endSprite;
+            else if (variantSprites != null && variantSprites.Length > 0 && (i + 1) % variantEvery == 0)
+                sprite = variantSprites[variant++ % variantSprites.Length];
+
+            // Üstteki parça alttakinin üzerine çizilir
+            segments.Add(CreateRenderer($"Segment_{i + 1:00}", sprite, swingT, sortingOrder + total - i));
+        }
+
+        if (anchorSprite != null)
+        {
+            anchorT = CreateRenderer(name + "_Anchor", anchorSprite, swingT.parent, sortingOrder + total + 1).transform;
+            anchorT.position = Pivot;
+        }
+    }
+
+    SpriteRenderer CreateRenderer(string objName, Sprite sprite, Transform parent, int order)
+    {
+        var go = new GameObject(objName);
+        go.layer = gameObject.layer;
+        go.transform.SetParent(parent, false);
+
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        sr.sortingLayerName = sortingLayerName;
+        sr.sortingOrder = order;
+        return sr;
+    }
+
+    // Parçaları uç uca dizer. Tutulan noktaya kadar düz (el ipte kalsın), altı hafifçe geride kalır.
+    void LayoutSegments()
+    {
+        float targetBend = -angVel * bendDegrees;
+        bend = Mathf.Lerp(bend, targetBend, 1f - Mathf.Exp(-10f * Time.fixedDeltaTime));
+
+        float straight = attached ? effLen : 0f;
+        float spacing = Spacing;
+        Vector3 joint = Vector3.zero;
+
+        for (int i = 0; i < segments.Count; i++)
+        {
+            float f = Mathf.Clamp01((i * spacing - straight) / Mathf.Max(0.01f, length - straight));
+            Quaternion rot = Quaternion.Euler(0f, 0f, bend * f);
+
+            // Sprite'ın pivot ayarı ne olursa olsun üst orta noktası ekleme oturur
+            Bounds b = segments[i].sprite.bounds;
+            Transform t = segments[i].transform;
+            t.localRotation = rot;
+            t.localPosition = joint - rot * new Vector3(b.center.x, b.max.y, 0f);
+
+            joint += rot * (Vector3.down * spacing);
+        }
+    }
+
+    void OnEnable()
+    {
+        if (anchorT != null) anchorT.gameObject.SetActive(true);
     }
 
     // ---------------- Döngü ----------------
@@ -270,12 +309,12 @@ public class Rope : MonoBehaviour
         }
     }
 
-    // Sert ip: sprite sadece sallanma noktası etrafında döner, boyu değişmez
+    // Sert ip: obje sallanma noktası etrafında döner, boyu değişmez
     void ApplySwing()
     {
-        Quaternion swing = Quaternion.Euler(0f, 0f, angle * Mathf.Rad2Deg);
-        swingT.rotation = swing * restRot;
-        swingT.position = (Vector3)Pivot + swing * restOffset;
+        swingT.rotation = Quaternion.Euler(0f, 0f, angle * Mathf.Rad2Deg) * restRot;
+        swingT.position = Pivot;
+        LayoutSegments();
     }
 
     // ---------------- Tutunma ----------------
@@ -455,10 +494,13 @@ public class Rope : MonoBehaviour
     void OnDisable()
     {
         if (attached && player != null) ForceRelease();
+        if (anchorT != null) anchorT.gameObject.SetActive(false);
     }
 
     void OnDestroy()
     {
+        if (anchorT != null) Destroy(anchorT.gameObject);
+
         if (attached && player != null)
         {
             StopClimbAnim();
@@ -553,26 +595,11 @@ public class Rope : MonoBehaviour
 
     void OnDrawGizmos()
     {
-        Vector3 pivot;
-        float len = length;
+        bool playing = Application.isPlaying && swingT != null;
+        if (!playing && middleSprite == null) return;
 
-        if (Application.isPlaying && swingT != null)
-        {
-            pivot = Pivot;
-        }
-        else
-        {
-            SpriteRenderer sr = ropeSprite != null ? ropeSprite : GetComponent<SpriteRenderer>();
-            if (sr == null || sr.sprite == null) return;
-
-            ComputeSpritePoints(sr, pivotInset, out Vector3 top, out Vector3 bottom);
-            pivot = top;
-            if (lengthFromSprite)
-            {
-                float spriteLen = Vector2.Distance(top, bottom);
-                if (spriteLen > minGrabLength) len = spriteLen;
-            }
-        }
+        Vector3 pivot = playing ? (Vector3)Pivot : transform.position;
+        float len = playing ? length : ComputeLength();
 
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(pivot, 0.15f);                       // sallanma noktası

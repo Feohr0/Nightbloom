@@ -21,18 +21,18 @@ public class PlayerController : MonoBehaviour, IDamageable
     [SerializeField] float inputDeadzone = 0.15f;
 
     [Header("Eğim")]
-    [SerializeField] float maxSlopeAngle = 55f;        // bundan dik yüzeyler eğim sayılmaz
-    [SerializeField] float slopeCheckDistance = 0.5f;  // zemin normalini ölçen ışının uzunluğu
+    [SerializeField] float maxSlopeAngle = 55f;
+    [SerializeField] float slopeCheckDistance = 0.5f;
 
     [Header("Zıplama")]
-    public float jumpVelocity = 14f;          // eski jumpPower (impulse) yerine doğrudan hız
+    public float jumpVelocity = 14f;
     [SerializeField] float riseGravity = 3f;
     [SerializeField] float fallGravity = 5.5f;
-    [SerializeField] float jumpCutGravity = 9f;   // tuş erken bırakılınca
+    [SerializeField] float jumpCutGravity = 9f;
     [SerializeField] float maxFallSpeed = 22f;
     [SerializeField] float coyoteTime = 0.1f;
     [SerializeField] float jumpBufferTime = 0.1f;
-    [SerializeField] float jumpDelay = 0.3f;      // tuşa basıldıktan sonra gerçek zıplamaya kadar bekleme
+    [SerializeField] float jumpDelay = 0.3f;
 
     [Header("Apex")]
     [SerializeField] float apexThreshold = 1.5f;
@@ -42,23 +42,26 @@ public class PlayerController : MonoBehaviour, IDamageable
     [Header("Tırmanma")]
     [SerializeField] float climbSpeed = 4f;
     [SerializeField] float climbAccel = 40f;
-    [SerializeField] float climbEnterThreshold = 0.5f;  // tırmanmaya başlamak için yukarı basma eşiği
-    [SerializeField] float climbRegrabDelay = 0.25f;    // zıplayıp bırakınca hemen tekrar yakalamayı engeller
-    [SerializeField] float topExitBoost = 6f;           // tepeden çıkarken küçük sıçrama
+    [SerializeField] float climbEnterThreshold = 0.5f;
+    [SerializeField] float climbRegrabDelay = 0.25f;
+    [SerializeField] float topExitBoost = 6f;
 
     [Tooltip("Yukarı/aşağı için ayrı bir action kullanıyorsan adını yaz (Axis veya Button tipinde). Boşsa Movement.y kullanılır.")]
     [SerializeField] string climbActionName = "";
-    [SerializeField] bool debugClimb = false;   // açıkken tırmanma teşhis logları Console'a yazılır
+    [SerializeField] bool debugClimb = false;
 
     [Header("Ağ")]
-    [SerializeField] float netStruggleReduction = 0.25f;  // ağdayken her zıplama tuşu basışı ağ süresini bu kadar kısaltır
+    [SerializeField] float netStruggleReduction = 0.25f;
 
     [Header("Roll")]
-    [SerializeField] private float distance = 20f;   // roll başlangıç hızı
+    [SerializeField] private float distance = 20f;
     [SerializeField] float rollDuration = 0.6f;
     [SerializeField] AnimationCurve rollSpeedCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.3f));
     [Tooltip("Açıksa roll atarken hiçbir kaynaktan (düşman, boss, mermi) hasar alınmaz.")]
     [SerializeField] bool invulnerableWhileRolling = true;
+
+    [Header("Parry")]
+    [SerializeField] InputAction parryAction = new InputAction("Parry", InputActionType.Button, "<Mouse>/rightButton");
 
     [Header("Diğer")]
     [SerializeField] Compas compass;
@@ -68,7 +71,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     [SerializeField] BoxCollider2D col;
     [Tooltip("Roll sırasında capsule yüksekliği normalin bu oranına iner (0.5 = yarısı). Üstten alta doğru kısalır, ayaklar sabit kalır.")]
     [SerializeField, Range(0.2f, 1f)] float rollHeightRatio = 0.5f;
-    [SerializeField, HideInInspector] float smallsize = 0.5f;   // eski alan, artık kullanılmıyor
+    [SerializeField, HideInInspector] float smallsize = 0.5f;
     [SerializeField] Compass com;
 
     [SerializeField] GameObject inventory;
@@ -103,7 +106,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     bool onSlope;
     readonly List<Collider2D> ignoredColliders = new List<Collider2D>();
     Rope currentRope;
-    float groundIgnoreTimer;   // zıpladıktan hemen sonra zemin/eğim mantığını kısa süre devre dışı bırakır
+    float groundIgnoreTimer;
     InputAction climbAction;
     Vector2 moveInput;
     Vector2 colliderSize;
@@ -119,16 +122,15 @@ public class PlayerController : MonoBehaviour, IDamageable
         gold += amount;
     }
 
-    // Skill sistemi için
     public bool FacingRight => facingRight;
     public Vector2 FacingDirection => facingRight ? Vector2.right : Vector2.left;
     public bool CanAct => !isRolling && !isClimbing && !InputBlocked && Time.timeScale > 0f;
 
-    // Düşmanlar için
     public bool IsNetted => netTimer > 0f;
 
     public void ApplyNet(float duration)
     {
+        if (combat != null) combat.CancelParry();
         if (!IsNetted) anim.SetTrigger("Web");
         netTimer = Mathf.Max(netTimer, duration);
         jumpPending = false;
@@ -192,21 +194,22 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     readonly HashSet<string> animParamNames = new HashSet<string>();
     Animator cachedParamAnim;
+    RuntimeAnimatorController cachedController;
 
     bool HasAnimParam(string paramName)
     {
         if (anim == null || string.IsNullOrEmpty(paramName) || anim.runtimeAnimatorController == null) return false;
 
-        if (cachedParamAnim != anim)
+        if (cachedParamAnim != anim || cachedController != anim.runtimeAnimatorController)
         {
             cachedParamAnim = anim;
+            cachedController = anim.runtimeAnimatorController;
             animParamNames.Clear();
             foreach (AnimatorControllerParameter p in anim.parameters) animParamNames.Add(p.name);
         }
         return animParamNames.Contains(paramName);
     }
 
-    /// <summary>Animator'da Swing trigger'ı varsa halat animasyonunu PlayerController yönetir.</summary>
     public bool HasSwingAnim => HasAnimParam(ropeSwingTrigger);
 
     public void AttachRope(Rope rope)
@@ -216,11 +219,15 @@ public class PlayerController : MonoBehaviour, IDamageable
         rb.linearVelocity = Vector2.zero;
         rb.gravityScale = 0f;
 
-        if (HasAnimParam(ropeBoolParam)) anim.SetBool(ropeBoolParam, true);
-        if (HasAnimParam(ropeSwingTrigger))
+        if (anim != null && anim.runtimeAnimatorController != null)
         {
-            anim.ResetTrigger(ropeSwingTrigger);
-            anim.SetTrigger(ropeSwingTrigger);
+            if (HasAnimParam("Jumping")) anim.ResetTrigger("Jumping");
+            if (HasAnimParam(ropeBoolParam)) anim.SetBool(ropeBoolParam, true);
+            if (HasAnimParam(ropeSwingTrigger))
+            {
+                anim.ResetTrigger(ropeSwingTrigger);
+                anim.SetTrigger(ropeSwingTrigger);
+            }
         }
     }
 
@@ -228,7 +235,6 @@ public class PlayerController : MonoBehaviour, IDamageable
     {
         currentRope = null;
 
-        // Tutunurken bekleyen tetik kalmasın, ipten inince Swing'den çıkılsın
         if (HasAnimParam(ropeSwingTrigger)) anim.ResetTrigger(ropeSwingTrigger);
         if (HasAnimParam(ropeBoolParam)) anim.SetBool(ropeBoolParam, false);
     }
@@ -242,6 +248,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     {
         jumpPending = false;
         bufferCounter = 0f;
+        if (combat != null) combat.CancelParry();
         if (currentRope != null) currentRope.ForceRelease();
         if (isClimbing) StopClimb();
     }
@@ -250,7 +257,8 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     public void TakeDamage(float amount)
     {
-        if (invulnerableWhileRolling && isRolling) return;   // roll sırasında hasar alınmaz
+        if (invulnerableWhileRolling && isRolling) return;
+        if (combat != null && combat.TryBlockDamage()) return;
 
         playerHp = Mathf.Max(0f, playerHp - amount);
     }
@@ -305,6 +313,8 @@ public class PlayerController : MonoBehaviour, IDamageable
         controls.Player.Inventory.performed += ToggleInventory;
         controls.Player.Attack.performed += Attack;
         controls.Player.Compass.performed += OnCompass;
+        parryAction.Enable();
+        parryAction.performed += Parry;
     }
 
     private void OnDisable()
@@ -319,6 +329,8 @@ public class PlayerController : MonoBehaviour, IDamageable
         controls.Player.Inventory.performed -= ToggleInventory;
         controls.Player.Attack.performed -= Attack;
         controls.Player.Compass.performed -= OnCompass;
+        parryAction.performed -= Parry;
+        parryAction.Disable();
     }
 
     private void Update()
@@ -330,7 +342,6 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     private void FixedUpdate()
     {
-        // Animator collider değerlerini eziyorsa (Roll klibinde Size/Offset keyframe'i varsa) fizikten önce tekrar uygula
         if (isRolling) SetRollCollider(true);
 
         GroundChecker();
@@ -389,7 +400,8 @@ public class PlayerController : MonoBehaviour, IDamageable
     void Move()
     {
         bool netted = netTimer > 0f || stunTimer > 0f;
-        float input = (netted || Mathf.Abs(moveInput.x) < inputDeadzone) ? 0f : Mathf.Sign(moveInput.x);
+        bool parrying = combat != null && combat.IsParryLocked;
+        float input = (netted || parrying || Mathf.Abs(moveInput.x) < inputDeadzone) ? 0f : Mathf.Sign(moveInput.x);
 
         Vector2 v = rb.linearVelocity;
 
@@ -440,6 +452,7 @@ public class PlayerController : MonoBehaviour, IDamageable
         }
 
         if (InputBlocked) return;
+        if (combat != null && combat.IsParryLocked) return;
 
         if (netTimer > 0f)
         {
@@ -516,6 +529,12 @@ public class PlayerController : MonoBehaviour, IDamageable
         }
     }
 
+    void Parry(InputAction.CallbackContext ctx)
+    {
+        if (combat == null || !CanAct || !isGrounded || jumpPending || IsNetted) return;
+        combat.StartParry();
+    }
+
     public void Collect(InputAction.CallbackContext context)
     {
         if (context.performed) collecting = true;
@@ -524,8 +543,13 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     private void StartRoll(InputAction.CallbackContext ctx)
     {
+        if (combat != null && combat.IsParryLocked) return;
+
         if (!isRolling && !isClimbing && netTimer <= 0f && !InputBlocked)
+        {
+            if (combat != null) combat.CancelParry();
             StartCoroutine(PerformRoll());
+        }
     }
 
     IEnumerator PerformRoll()
@@ -565,8 +589,6 @@ public class PlayerController : MonoBehaviour, IDamageable
         isRolling = false;
     }
 
-    // Roll sırasında capsule'ü küçültür (ayaklar sabit kalır), bitince eski haline döndürür.
-    // Dikey capsule'de yükseklik genişlikten küçük olamaz; küçültme bu sınırda durur.
     void SetRollCollider(bool rolling)
     {
         if (normalcollider == null) return;
@@ -578,8 +600,6 @@ public class PlayerController : MonoBehaviour, IDamageable
             return;
         }
 
-        // Yükseklik rollHeightRatio oranına iner (0.5 = yarısı). Ayaklar sabit kalır, collider üstten alta doğru kısalır.
-        // Capsule geçerli kalsın diye gerekirse genişlik de daralır.
         float height = Mathf.Max(colliderSize.y * rollHeightRatio, 0.2f);
         float width = Mathf.Min(colliderSize.x, height);
         float shrink = colliderSize.y - height;
@@ -594,7 +614,7 @@ public class PlayerController : MonoBehaviour, IDamageable
         }
     }
 
-    bool rollColliderLogged;   // teşhis logu sadece ilk roll'da yazılır
+    bool rollColliderLogged;
 
     void OnTriggerEnter2D(Collider2D other)
     {

@@ -4,6 +4,12 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.VFX;
 
+/// <summary>Parry yiyince sersemleyecek düşman/boss script'leri bunu uygular.</summary>
+public interface IParryable
+{
+    void OnParried(float stunDuration);
+}
+
 public class PlayerCombat : MonoBehaviour
 {
     PlayerController controller;
@@ -64,8 +70,40 @@ public class PlayerCombat : MonoBehaviour
     bool hasAttackTrigger;
     [Tooltip("Animator'daki Float parametresi. Saldırı state'lerinde Speed > Multiplier olarak seçilmeli.")]
     [SerializeField] string attackSpeedParam = "AttackSpeed";
+    [Tooltip("AttackIndex = 2 (Spear) animasyonunun kare sayısı.")]
+    [SerializeField] int attackIndex2Frames = 12;
     float nextAttackTime;
     bool hasAttackSpeedParam;
+
+    [Header("Parry (süreler saniye)")]
+    [Tooltip("Tuşa basıldıktan sonra korumanın başlamasına kadar geçen süre.")]
+    [SerializeField] float parryStartup = 0.05f;
+    [Tooltip("Hasarın parry'lendiği süre.")]
+    [SerializeField] float parryWindow = 0.25f;
+    [Tooltip("Iskalanan parry sonrası açık kalınan süre.")]
+    [SerializeField] float parryRecovery = 0.2f;
+    [SerializeField] float parryCooldown = 0.6f;
+    [Tooltip("Başarılı parry sonrası hasar alınmayan süre.")]
+    [SerializeField] float parrySuccessProtection = 0.3f;
+    [Tooltip("Başarılı parry'de öndeki düşmanların sersemletildiği yarıçap ve süre.")]
+    [SerializeField] float parryStunRadius = 2f;
+    [SerializeField] float parryStunDuration = 1f;
+    [SerializeField] GameObject parryVfx;
+    [SerializeField] AudioClip parryClip;
+    [SerializeField] AudioClip parrySuccessClip;
+
+    const string ParryTrigger = "Parry";              // Trigger
+    const string ParrySuccessTrigger = "ParrySuccess"; // Trigger
+    const string ParryingBool = "Parrying";            // Bool
+    bool hasParryTrigger, hasParrySuccessTrigger, hasParryingBool;
+
+    bool isParrying;
+    bool parrySucceeded;
+    float parryActiveFrom, parryActiveUntil, parryEndTime, nextParryTime, protectedUntil;
+
+    public bool IsParrying => isParrying;
+    /// <summary>Parry sürüyor ve henüz başarılı olmadı: hareket, zıplama, roll ve saldırı kilitli.</summary>
+    public bool IsParryLocked => isParrying && !parrySucceeded;
     int defaultStateHash;
 
     // PlayerController saldırı animasyonu/sesi başlatmadan önce buna bakar
@@ -101,6 +139,12 @@ public class PlayerCombat : MonoBehaviour
                     hasDieParam = true;
                 if (p.name == AttackTrigger && p.type == AnimatorControllerParameterType.Trigger)
                     hasAttackTrigger = true;
+                if (p.name == ParryTrigger && p.type == AnimatorControllerParameterType.Trigger)
+                    hasParryTrigger = true;
+                if (p.name == ParrySuccessTrigger && p.type == AnimatorControllerParameterType.Trigger)
+                    hasParrySuccessTrigger = true;
+                if (p.name == ParryingBool && p.type == AnimatorControllerParameterType.Bool)
+                    hasParryingBool = true;
             }
 
             // Başlangıç (Idle) state'i; ışınlanmada yarım kalan saldırı animasyonundan buraya dönülür
@@ -117,6 +161,9 @@ public class PlayerCombat : MonoBehaviour
     {
         StopAllCoroutines();   // yarıda kalan HitRoutine yeni adada hasar vermesin
         nextAttackTime = 0f;
+        CancelParry();
+        nextParryTime = 0f;
+        protectedUntil = 0f;
 
         if (animator == null) return;
 
@@ -128,6 +175,94 @@ public class PlayerCombat : MonoBehaviour
     {
         CheckHealth();
         UpdateHealthBar(false);
+
+        if (isParrying && Time.time >= parryEndTime) CancelParry();
+    }
+
+    public void StartParry()
+    {
+        if (isDead || isParrying || Time.time < nextParryTime || !CanAttack) return;
+        if (inv.equippedWeapon == null || inv.equippedWeapon.Weapon == null) return;
+
+        isParrying = true;
+        parrySucceeded = false;
+        parryActiveFrom = Time.time + parryStartup;
+        parryActiveUntil = parryActiveFrom + parryWindow;
+        parryEndTime = parryActiveUntil + parryRecovery;
+        nextParryTime = Time.time + parryCooldown;
+
+        if (animator != null)
+        {
+            SetWeaponAttackIndex();   // silaha göre farklı parry animasyonu seçilebilsin
+            if (hasParryingBool) animator.SetBool(ParryingBool, true);
+            if (hasParryTrigger) animator.SetTrigger(ParryTrigger);
+        }
+        PlaySound(parryClip);
+    }
+
+    public void CancelParry()
+    {
+        isParrying = false;
+        parrySucceeded = false;
+
+        if (animator == null) return;
+        if (hasParryingBool) animator.SetBool(ParryingBool, false);
+        if (hasParryTrigger) animator.ResetTrigger(ParryTrigger);
+    }
+
+    /// <summary>PlayerController.TakeDamage çağırır. true dönerse hasar uygulanmaz.</summary>
+    public bool TryBlockDamage()
+    {
+        if (isDead) return false;
+        if (Time.time < protectedUntil) return true;
+        if (!isParrying || Time.time < parryActiveFrom || Time.time > parryActiveUntil) return false;
+
+        OnParrySuccess();
+        return true;
+    }
+
+    void OnParrySuccess()
+    {
+        parrySucceeded = true;
+        protectedUntil = Time.time + parrySuccessProtection;
+        parryEndTime = protectedUntil;
+        nextParryTime = Time.time;
+        nextAttackTime = 0f;   // hemen karşı saldırı yapılabilsin
+
+        if (animator != null && hasParrySuccessTrigger) animator.SetTrigger(ParrySuccessTrigger);
+        PlaySound(parrySuccessClip);
+
+        float dirX = controller != null ? controller.FacingDirection.x : 1f;
+        if (parryVfx != null)
+        {
+            Vector3 pos = transform.position + new Vector3(dirX * vfxMinForward, 0f, 0f);
+            SortInFront(VFXManager.Play(parryVfx, pos, dirX), GetPlayerSprite());
+        }
+
+        var stunned = new HashSet<IParryable>();
+        foreach (Collider2D enemy in Physics2D.OverlapCircleAll(transform.position, parryStunRadius, enemyLayer))
+        {
+            IParryable target = enemy.GetComponentInParent<IParryable>();
+            if (target != null && IsInFront(enemy.bounds.center, dirX) && stunned.Add(target))
+                target.OnParried(parryStunDuration);
+        }
+    }
+
+    void SetWeaponAttackIndex()
+    {
+        switch (inv.equippedWeapon.Weapon.type)
+        {
+            case Weapon.WeaponTypes.Sword:
+                animator.SetInteger("AttackIndex", 0);
+                break;
+            case Weapon.WeaponTypes.THSword:
+            case Weapon.WeaponTypes.Axe:
+                animator.SetInteger("AttackIndex", 1);
+                break;
+            case Weapon.WeaponTypes.Spear:
+                animator.SetInteger("AttackIndex", 2);
+                break;
+        }
     }
 
     // Can PlayerController'da tutulduğu için hasar ve ölüm, candaki değişimden anlaşılır
@@ -150,6 +285,7 @@ public class PlayerCombat : MonoBehaviour
     void Die()
     {
         isDead = true;
+        CancelParry();
 
         if (animator != null && hasDieParam)
         {
@@ -243,29 +379,16 @@ public class PlayerCombat : MonoBehaviour
             Debug.Log("PlayerCombat: Saldırı iptal, oyuncu ölü işaretli (isDead).", this);
             return;
         }
-        if (!CanAttack) return;
+        if (!CanAttack || IsParryLocked) return;
+        CancelParry();   // başarılı parry'den karşı saldırıya geçiş
         float cooldown = inv.equippedWeapon.Weapon.attackSpeed / attackTempo;
         nextAttackTime = Time.time + cooldown;
 
-        switch (inv.equippedWeapon.Weapon.type)
-        {
-            case Weapon.WeaponTypes.Sword:
-                animator.SetInteger("AttackIndex", 0);
-                break;
-            case Weapon.WeaponTypes.Spear:
-                //  animator.SetInteger("AttackIndex", 1);
-                break;
-            case Weapon.WeaponTypes.THSword:
-                animator.SetInteger("AttackIndex", 1);
-                break;
-            case Weapon.WeaponTypes.Axe:
-                animator.SetInteger("AttackIndex", 1);
-                break;
-        }
+        SetWeaponAttackIndex();
 
-        // Animasyon süresi, silahın AttackIndex'ine göre kare sayısından hesaplanır (0 → 7 kare, 1 → 18 kare)
+        // Animasyon süresi, silahın AttackIndex'ine göre kare sayısından hesaplanır (0 → Sword, 1 → THSword/Axe, 2 → Spear)
         int attackIndex = animator.GetInteger("AttackIndex");
-        int frames = attackIndex == 0 ? attackIndex0Frames : attackIndex1Frames;
+        int frames = attackIndex == 0 ? attackIndex0Frames : attackIndex == 2 ? attackIndex2Frames : attackIndex1Frames;
         float animLength = frames / Mathf.Max(1f, animFrameRate);
 
         float animMult = 1f;
